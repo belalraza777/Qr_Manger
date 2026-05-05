@@ -42,3 +42,52 @@ src/
 │   └── QR.js
 │
 ├── middleware.js
+
+
+###Flow of Gen QR
+
+User → enters URL → Create button
+        ↓
+Frontend validates URL
+        ↓
+POST /api/qr
+        ↓
+Backend (lib/qr.js)
+        ↓
+Generate shortId
+        ↓
+Save in DB
+        ↓
+Return short link (/r/{id})
+        ↓
+Frontend generates QR from short link
+        ↓
+Show preview + download option
+
+
+
+
+
+[
+        import { useQRCode } from 'next-qrcode';
+
+function App() {
+  const { Image } = useQRCode();
+
+  return (
+    <Image
+      text='https://rb.gy/auybdh'
+      options={{
+        errorCorrectionLevel: 'M',
+        margin: 2,
+        scale: 9,
+        width: 198,
+        color: {
+          dark: '#131314',
+          light: '#ffbb0e',
+        },
+      }}
+    />
+  );
+}
+]

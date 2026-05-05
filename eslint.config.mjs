@@ -1,3 +1,4 @@
+// ESLint setup with Next.js defaults and custom ignores.
 import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 
