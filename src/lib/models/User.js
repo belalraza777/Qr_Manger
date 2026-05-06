@@ -31,4 +31,9 @@ const UserSchema = new mongoose.Schema(
   { collection: "users" }
 );
 
+// Refresh the model in dev so schema changes (like new fields) take effect.
+if (process.env.NODE_ENV !== "production" && mongoose.models.User) {
+  delete mongoose.models.User;
+}
+
 export default mongoose.models.User || mongoose.model("User", UserSchema);

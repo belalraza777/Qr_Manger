@@ -1,14 +1,74 @@
 import { NextResponse } from "next/server";
 
-// Protect routes by requiring the auth cookie.
+function getUserId(token) {
+  try {
+    const payloadPart = token.split(".")[1];
+
+    if (!payloadPart) {
+      return null;
+    }
+
+    const base64 = payloadPart.replace(/-/g, "+").replace(/_/g, "/");
+    const paddedBase64 = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), "=");
+    const payload = JSON.parse(atob(paddedBase64));
+
+    return payload?.userId || null;
+  } catch (error) {
+    return null;
+  }
+}
+
 export function middleware(request) {
+  const isApiQr = request.nextUrl.pathname.startsWith("/api/qr");
   const token = request.cookies.get("token")?.value;
 
   if (!token) {
-    // Send unauthenticated users to login and keep the original path.
+    if (isApiQr) {
+      return NextResponse.json(
+        {
+          statuscode: 401,
+          success: false,
+          data: null,
+          message: "Not authenticated.",
+        },
+        { status: 401 }
+      );
+    }
+
     const loginUrl = new URL("/login", request.url);
     loginUrl.searchParams.set("from", request.nextUrl.pathname);
     return NextResponse.redirect(loginUrl);
+  }
+
+  const userId = getUserId(token);
+
+  if (!userId) {
+    if (isApiQr) {
+      return NextResponse.json(
+        {
+          statuscode: 401,
+          success: false,
+          data: null,
+          message: "Invalid token.",
+        },
+        { status: 401 }
+      );
+    }
+
+    const loginUrl = new URL("/login", request.url);
+    loginUrl.searchParams.set("from", request.nextUrl.pathname);
+    return NextResponse.redirect(loginUrl);
+  }
+
+  if (isApiQr) {
+    const headers = new Headers(request.headers);
+    headers.set("x-user-id", userId);
+
+    return NextResponse.next({
+      request: {
+        headers,
+      },
+    });
   }
 
   return NextResponse.next();
@@ -16,5 +76,5 @@ export function middleware(request) {
 
 // Update this list when you add real protected pages.
 export const config = {
-  matcher: ["/dashboard/:path*"],
+  matcher: ["/dashboard/:path*", "/api/qr", "/api/qr/:path*"],
 };

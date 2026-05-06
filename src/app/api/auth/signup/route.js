@@ -30,6 +30,18 @@ export async function POST(request) {
   // Normalize email to avoid duplicate accounts with casing differences.
   const normalizedEmail = normalizeEmail(email);
   const normalizedName = normalizeName(name);
+
+  if (!normalizedName) {
+    return Response.json(
+      {
+        statuscode: 400,
+        success: false,
+        data: null,
+        message: "Name is required.",
+      },
+      { status: 400 }
+    );
+  }
   // Connect to Mongo and check for existing users.
   await connectDb();
 
@@ -55,6 +67,12 @@ export async function POST(request) {
     password: hashedPassword,
     createdAt: new Date(),
   });
+  // Ensure name is persisted for legacy schema inconsistencies.
+  const savedUser = await User.findByIdAndUpdate(
+    user._id,
+    { $set: { name: normalizedName } },
+    { new: true }
+  ).lean();
 
   // Issue a short-lived session token for the client.
   const token = signToken({
@@ -78,8 +96,8 @@ export async function POST(request) {
     success: true,
     data: {
       userId: user._id.toString(),
-      name: normalizedName,
-      email: normalizedEmail,
+      name: savedUser?.name || normalizedName,
+      email: savedUser?.email || normalizedEmail,
       token,
     },
     message: "Account created.",

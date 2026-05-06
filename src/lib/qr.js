@@ -1,0 +1,260 @@
+import { randomBytes } from "crypto";
+import QR from "@/lib/models/QR";
+import { connectDb } from "@/lib/mongodb";
+
+// Helper functions for QR code management.
+
+// Validate that a URL is HTTP or HTTPS.
+function isValidHttpUrl(value) {
+  try {
+    const url = new URL(value);
+    return url.protocol === "http:" || url.protocol === "https:";
+  } catch (error) {
+    return false;
+  }
+}
+
+// Generate a short ID with collision retries.
+async function generateUniqueShortId() {
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const shortId = randomBytes(4).toString("hex");
+    const existing = await QR.findOne({ shortId }).lean();
+
+    if (!existing) {
+      return shortId;
+    }
+  }
+
+  throw new Error("Unable to generate a unique short ID.");
+}
+
+// Build a short URL using a base URL when provided.
+function buildQrUrl({ shortId, baseUrl }) {
+  if (!baseUrl) {
+    return `/r/${shortId}`;
+  }
+
+  try {
+    return new URL(`/r/${shortId}`, baseUrl).toString();
+  } catch (error) {
+    return `/r/${shortId}`;
+  }
+}
+
+// Create a QR entry for the authenticated user.
+export async function createQR({ url, title = "", userId, baseUrl = "" }) {
+  await connectDb();
+
+  if (!userId) {
+    return Response.json(
+      {
+        statuscode: 401,
+        success: false,
+        data: null,
+        message: "Not authenticated.",
+      },
+      { status: 401 }
+    );
+  }
+
+  const originalUrl = String(url || "").trim();
+  const safeTitle = String(title || "").trim();
+
+  if (!isValidHttpUrl(originalUrl)) {
+    return Response.json(
+      {
+        statuscode: 400,
+        success: false,
+        data: null,
+        message: "Invalid URL.",
+      },
+      { status: 400 }
+    );
+  }
+
+  const shortId = await generateUniqueShortId();
+  const newQR = await QR.create({
+    shortId,
+    originalUrl,
+    title: safeTitle,
+    userId,
+  });
+
+  return Response.json({
+    statuscode: 200,
+    success: true,
+    data: {
+      qrId: newQR._id.toString(),
+      shortId: newQR.shortId,
+      qrUrl: buildQrUrl({ shortId: newQR.shortId, baseUrl }),
+      originalUrl: newQR.originalUrl,
+      title: newQR.title,
+    },
+    message: "QR created.",
+  });
+}
+
+// Load QR entries owned by the user.
+export async function getUserQRs({ userId, baseUrl = "" }) {
+  await connectDb();
+
+  if (!userId) {
+    return Response.json(
+      {
+        statuscode: 401,
+        success: false,
+        data: null,
+        message: "Not authenticated.",
+      },
+      { status: 401 }
+    );
+  }
+
+  const qrs = await QR.find({ userId }).sort({ createdAt: -1 }).lean();
+
+  return Response.json({
+    statuscode: 200,
+    success: true,
+    data: qrs.map((qr) => ({
+      qrId: qr._id.toString(),
+      shortId: qr.shortId,
+      qrUrl: buildQrUrl({ shortId: qr.shortId, baseUrl }),
+      originalUrl: qr.originalUrl,
+      title: qr.title,
+      scanCount: qr.scanCount,
+      isActive: qr.isActive,
+      createdAt: qr.createdAt,
+      updatedAt: qr.updatedAt,
+    })),
+    message: "QR list loaded.",
+  });
+}
+
+// Update a QR's destination URL and title.
+export async function updateQR({ qrId, url, title = "", userId, baseUrl = "" }) {
+  await connectDb();
+
+  if (!userId) {
+    return Response.json(
+      {
+        statuscode: 401,
+        success: false,
+        data: null,
+        message: "Not authenticated.",
+      },
+      { status: 401 }
+    );
+  }
+
+  if (!qrId) {
+    return Response.json(
+      {
+        statuscode: 400,
+        success: false,
+        data: null,
+        message: "QR id is required.",
+      },
+      { status: 400 }
+    );
+  }
+
+  const originalUrl = String(url || "").trim();
+  const safeTitle = String(title || "").trim();
+
+  if (!isValidHttpUrl(originalUrl)) {
+    return Response.json(
+      {
+        statuscode: 400,
+        success: false,
+        data: null,
+        message: "Invalid URL.",
+      },
+      { status: 400 }
+    );
+  }
+
+  const updated = await QR.findOneAndUpdate(
+    { _id: qrId, userId },
+    { originalUrl, title: safeTitle },
+    { new: true }
+  ).lean();
+
+  if (!updated) {
+    return Response.json(
+      {
+        statuscode: 404,
+        success: false,
+        data: null,
+        message: "QR not found.",
+      },
+      { status: 404 }
+    );
+  }
+
+  return Response.json({
+    statuscode: 200,
+    success: true,
+    data: {
+      qrId: updated._id.toString(),
+      shortId: updated.shortId,
+      qrUrl: buildQrUrl({ shortId: updated.shortId, baseUrl }),
+      originalUrl: updated.originalUrl,
+      title: updated.title,
+      scanCount: updated.scanCount,
+      isActive: updated.isActive,
+      createdAt: updated.createdAt,
+      updatedAt: updated.updatedAt,
+    },
+    message: "QR updated.",
+  });
+}
+
+// Remove a QR owned by the user.
+export async function deleteQR({ qrId, userId }) {
+  await connectDb();
+
+  if (!userId) {
+    return Response.json(
+      {
+        statuscode: 401,
+        success: false,
+        data: null,
+        message: "Not authenticated.",
+      },
+      { status: 401 }
+    );
+  }
+
+  if (!qrId) {
+    return Response.json(
+      {
+        statuscode: 400,
+        success: false,
+        data: null,
+        message: "QR id is required.",
+      },
+      { status: 400 }
+    );
+  }
+
+  const deleted = await QR.findOneAndDelete({ _id: qrId, userId }).lean();
+
+  if (!deleted) {
+    return Response.json(
+      {
+        statuscode: 404,
+        success: false,
+        data: null,
+        message: "QR not found.",
+      },
+      { status: 404 }
+    );
+  }
+
+  return Response.json({
+    statuscode: 200,
+    success: true,
+    data: null,
+    message: "QR deleted.",
+  });
+}

@@ -4,7 +4,6 @@ import { useEffect } from "react";
 import useUserStore from "@/store/userStore";
 
 export default function UserHydrator() {
-  const user = useUserStore((state) => state.user);
   const setUser = useUserStore((state) => state.setUser);
   const clearUser = useUserStore((state) => state.clearUser);
 
@@ -38,14 +37,12 @@ export default function UserHydrator() {
       }
     }
 
-    if (!user) {
-      loadUser();
-    }
+    loadUser();
 
     return () => {
       isMounted = false;
     };
-  }, [user, setUser, clearUser]);
+  }, [setUser, clearUser]);
 
   return null;
 }

@@ -8,6 +8,7 @@ export default function LogoutButton() {
   const clearUser = useUserStore((state) => state.clearUser);
 
   async function handleLogout() {
+    // Clear UI state immediately so the header updates before navigation.
     clearUser();
 
     try {

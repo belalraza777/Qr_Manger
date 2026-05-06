@@ -1,0 +1,60 @@
+import { cookies } from "next/headers";
+import { verifyToken } from "@/lib/auth";
+import { deleteQR, updateQR } from "@/lib/qr";
+
+// Extract the user id from headers or auth cookie.
+async function getUserIdFromRequest(req) {
+  const headerUserId = req.headers.get("x-user-id");
+
+  if (headerUserId) {
+    return headerUserId;
+  }
+
+  const cookieStore = await cookies();
+  const token = cookieStore.get("token")?.value;
+
+  if (!token) {
+    return null;
+  }
+
+  try {
+    const payload = verifyToken(token);
+    return payload?.userId || null;
+  } catch (error) {
+    return null;
+  }
+}
+
+// Update an existing QR entry by id.
+export async function PUT(req, { params }) {
+  try {
+    const { id } = await params;
+    const body = await req.json();
+    const userId = await getUserIdFromRequest(req);
+
+    return await updateQR({
+      qrId: id,
+      url: body?.url,
+      title: body?.title,
+      userId,
+      baseUrl: req.nextUrl?.origin,
+    });
+  } catch (error) {
+    return new Response("Something went wrong", { status: 500 });
+  }
+}
+
+// Delete a QR entry by id.
+export async function DELETE(req, { params }) {
+  try {
+    const { id } = await params;
+    const userId = await getUserIdFromRequest(req);
+
+    return await deleteQR({
+      qrId: id,
+      userId,
+    });
+  } catch (error) {
+    return new Response("Something went wrong", { status: 500 });
+  }
+}

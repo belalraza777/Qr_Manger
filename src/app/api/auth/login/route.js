@@ -43,7 +43,7 @@ export async function POST(request) {
     );
   }
 
-  const normalizedName = user.name || "";
+  const storedName = user.name || "";
 
   // Compare the provided password with the stored hash.
   const passwordMatches = await bcrypt.compare(password, user.password);
@@ -63,7 +63,7 @@ export async function POST(request) {
   // Issue a short-lived session token for the client.
   const token = signToken({
     userId: user._id.toString(),
-    name: normalizedName,
+    name: storedName,
     email: normalizedEmail,
   });
 
@@ -82,7 +82,7 @@ export async function POST(request) {
     success: true,
     data: {
       userId: user._id.toString(),
-      name: normalizedName,
+      name: storedName,
       email: normalizedEmail,
       token,
     },
