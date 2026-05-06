@@ -1,4 +1,5 @@
 import { randomBytes } from "crypto";
+import QRCode from "qrcode";
 import QR from "@/lib/models/QR";
 import { connectDb } from "@/lib/mongodb";
 
@@ -80,13 +81,23 @@ export async function createQR({ url, title = "", userId, baseUrl = "" }) {
     userId,
   });
 
+  const qrUrl = buildQrUrl({ shortId: newQR.shortId, baseUrl });
+  let qrImage = null;
+
+  try {
+    qrImage = await generateQrDataUrl(qrUrl);
+  } catch (error) {
+    qrImage = null;
+  }
+
   return Response.json({
     statuscode: 200,
     success: true,
     data: {
       qrId: newQR._id.toString(),
       shortId: newQR.shortId,
-      qrUrl: buildQrUrl({ shortId: newQR.shortId, baseUrl }),
+      qrUrl,
+      qrImage,
       originalUrl: newQR.originalUrl,
       title: newQR.title,
     },
@@ -111,21 +122,36 @@ export async function getUserQRs({ userId, baseUrl = "" }) {
   }
 
   const qrs = await QR.find({ userId }).sort({ createdAt: -1 }).lean();
+  const data = await Promise.all(
+    qrs.map(async (qr) => {
+      const qrUrl = buildQrUrl({ shortId: qr.shortId, baseUrl });
+      let qrImage = null;
+
+      try {
+        qrImage = await generateQrDataUrl(qrUrl);
+      } catch (error) {
+        qrImage = null;
+      }
+
+      return {
+        qrId: qr._id.toString(),
+        shortId: qr.shortId,
+        qrUrl,
+        qrImage,
+        originalUrl: qr.originalUrl,
+        title: qr.title,
+        scanCount: qr.scanCount,
+        isActive: qr.isActive,
+        createdAt: qr.createdAt,
+        updatedAt: qr.updatedAt,
+      };
+    })
+  );
 
   return Response.json({
     statuscode: 200,
     success: true,
-    data: qrs.map((qr) => ({
-      qrId: qr._id.toString(),
-      shortId: qr.shortId,
-      qrUrl: buildQrUrl({ shortId: qr.shortId, baseUrl }),
-      originalUrl: qr.originalUrl,
-      title: qr.title,
-      scanCount: qr.scanCount,
-      isActive: qr.isActive,
-      createdAt: qr.createdAt,
-      updatedAt: qr.updatedAt,
-    })),
+    data,
     message: "QR list loaded.",
   });
 }
@@ -257,4 +283,9 @@ export async function deleteQR({ qrId, userId }) {
     data: null,
     message: "QR deleted.",
   });
+}
+
+// Generate a PNG data URL for a short link.
+async function generateQrDataUrl(value) {
+  return QRCode.toDataURL(value, { width: 512, margin: 2 });
 }

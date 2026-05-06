@@ -88,16 +88,30 @@ export default function CreateQRCode() {
       ) : null}
 
       {result ? (
-        <section className="space-y-3 rounded-3xl border border-neutral-200 bg-white p-6 shadow-sm text-sm">
-          <div>
-            <p className="text-neutral-500">Short link</p>
-            <Link className="mt-1 block font-medium text-black underline" href={result.qrUrl}>
-              {result.qrUrl}
-            </Link>
-          </div>
-          <div>
-            <p className="text-neutral-500">Original URL</p>
-            <p className="mt-1 break-all font-medium text-neutral-900">{result.originalUrl}</p>
+        <section className="grid gap-6 rounded-3xl border border-neutral-200 bg-white p-6 shadow-sm text-sm sm:grid-cols-[180px_1fr]">
+          {result.qrImage ? (
+            <div className="flex flex-col items-center gap-3 rounded-2xl border border-neutral-100 bg-neutral-50 p-4">
+              <img className="h-40 w-40 rounded bg-white p-2" src={result.qrImage} alt="QR code" />
+              <a
+                className="inline-flex rounded border border-neutral-300 px-3 py-1 text-xs font-semibold"
+                href={result.qrImage}
+                download={`qr-${result.shortId}.png`}
+              >
+                Download PNG
+              </a>
+            </div>
+          ) : null}
+          <div className="space-y-4">
+            <div>
+              <p className="text-neutral-500">Short link</p>
+              <Link className="mt-1 block font-medium text-black underline" href={result.qrUrl}>
+                {result.qrUrl}
+              </Link>
+            </div>
+            <div>
+              <p className="text-neutral-500">Original URL</p>
+              <p className="mt-1 break-all font-medium text-neutral-900">{result.originalUrl}</p>
+            </div>
           </div>
         </section>
       ) : null}

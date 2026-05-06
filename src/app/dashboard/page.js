@@ -206,9 +206,9 @@ export default function Dashboard() {
                   </div>
                 </div>
 
-                <div className="mt-4 space-y-3 text-sm">
+                <div className="mt-4 grid gap-4 text-sm sm:grid-cols-[160px_1fr]">
                   {isEditing ? (
-                    <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="grid gap-3 sm:col-span-2 sm:grid-cols-2">
                       <label className="flex flex-col gap-1">
                         Title
                         <input
@@ -237,17 +237,35 @@ export default function Dashboard() {
                     </div>
                   ) : (
                     <>
-                      <div>
-                        <p className="text-neutral-500">Title</p>
-                        <p className="mt-1 font-medium text-neutral-900">
-                          {qr.title || "Untitled"}
-                        </p>
-                      </div>
-                      <div>
-                        <p className="text-neutral-500">Destination URL</p>
-                        <p className="mt-1 break-all font-medium text-neutral-900">
-                          {qr.originalUrl}
-                        </p>
+                      {qr.qrImage ? (
+                        <div className="flex flex-col items-center gap-3 rounded-2xl border border-neutral-100 bg-neutral-50 p-4">
+                          <img
+                            className="h-32 w-32 rounded bg-white p-2"
+                            src={qr.qrImage}
+                            alt="QR code"
+                          />
+                          <a
+                            className="inline-flex rounded border border-neutral-300 px-3 py-1 text-xs font-semibold"
+                            href={qr.qrImage}
+                            download={`qr-${qr.shortId}.png`}
+                          >
+                            Download PNG
+                          </a>
+                        </div>
+                      ) : null}
+                      <div className="space-y-3">
+                        <div>
+                          <p className="text-neutral-500">Title</p>
+                          <p className="mt-1 font-medium text-neutral-900">
+                            {qr.title || "Untitled"}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-neutral-500">Destination URL</p>
+                          <p className="mt-1 break-all font-medium text-neutral-900">
+                            {qr.originalUrl}
+                          </p>
+                        </div>
                       </div>
                     </>
                   )}
