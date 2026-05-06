@@ -2,14 +2,18 @@ import bcrypt from "bcryptjs";
 import { signToken } from "@/lib/auth";
 import { connectDb } from "@/lib/mongodb";
 import User from "@/lib/models/User";
-import { normalizeEmail, validateCredentials } from "@/lib/schemas/user";
+import {
+  normalizeEmail,
+  normalizeName,
+  validateSignupCredentials,
+} from "@/lib/schemas/user";
 import { cookies } from "next/headers";
 
 export async function POST(request) {
   // Parse request body from the client.
-  const { email, password } = await request.json();
+  const { name, email, password } = await request.json();
 
-  const validation = validateCredentials({ email, password });
+  const validation = validateSignupCredentials({ name, email, password });
 
   if (!validation.ok) {
     return Response.json(
@@ -25,6 +29,7 @@ export async function POST(request) {
 
   // Normalize email to avoid duplicate accounts with casing differences.
   const normalizedEmail = normalizeEmail(email);
+  const normalizedName = normalizeName(name);
   // Connect to Mongo and check for existing users.
   await connectDb();
 
@@ -45,6 +50,7 @@ export async function POST(request) {
   // Store a hash, never the raw password.
   const hashedPassword = await bcrypt.hash(password, 10);
   const user = await User.create({
+    name: normalizedName,
     email: normalizedEmail,
     password: hashedPassword,
     createdAt: new Date(),
@@ -53,6 +59,7 @@ export async function POST(request) {
   // Issue a short-lived session token for the client.
   const token = signToken({
     userId: user._id.toString(),
+    name: normalizedName,
     email: normalizedEmail,
   });
 
@@ -69,7 +76,12 @@ export async function POST(request) {
   return Response.json({
     statuscode: 200,
     success: true,
-    data: { userId: user._id.toString(), email: normalizedEmail, token },
+    data: {
+      userId: user._id.toString(),
+      name: normalizedName,
+      email: normalizedEmail,
+      token,
+    },
     message: "Account created.",
   });
 }

@@ -2,7 +2,7 @@ import bcrypt from "bcryptjs";
 import { signToken } from "@/lib/auth";
 import { connectDb } from "@/lib/mongodb";
 import User from "@/lib/models/User";
-import { normalizeEmail, validateCredentials } from "@/lib/schemas/user";
+import { normalizeEmail, validateLoginCredentials } from "@/lib/schemas/user";
 import { cookies } from "next/headers";
 
 export async function POST(request) {
@@ -10,7 +10,7 @@ export async function POST(request) {
   const { email, password } = await request.json();
 
   // Validate email and password format.
-  const validation = validateCredentials({ email, password });
+  const validation = validateLoginCredentials({ email, password });
 
   if (!validation.ok) {
     return Response.json(
@@ -43,6 +43,8 @@ export async function POST(request) {
     );
   }
 
+  const normalizedName = user.name || "";
+
   // Compare the provided password with the stored hash.
   const passwordMatches = await bcrypt.compare(password, user.password);
 
@@ -61,6 +63,7 @@ export async function POST(request) {
   // Issue a short-lived session token for the client.
   const token = signToken({
     userId: user._id.toString(),
+    name: normalizedName,
     email: normalizedEmail,
   });
 
@@ -77,7 +80,12 @@ export async function POST(request) {
   return Response.json({
     statuscode: 200,
     success: true,
-    data: { userId: user._id.toString(), email: normalizedEmail, token },
+    data: {
+      userId: user._id.toString(),
+      name: normalizedName,
+      email: normalizedEmail,
+      token,
+    },
     message: "Logged in.",
   });
 }

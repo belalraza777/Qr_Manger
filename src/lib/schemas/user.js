@@ -3,8 +3,13 @@ export function normalizeEmail(email) {
   return String(email).toLowerCase().trim();
 }
 
-// Validate credentials used by both login and signup.
-export function validateCredentials({ email, password }) {
+// Normalize names for consistent storage and display.
+export function normalizeName(name) {
+  return String(name).trim();
+}
+
+// Validate credentials used by login.
+export function validateLoginCredentials({ email, password }) {
   if (typeof email !== "string" || email.trim() === "") {
     return { ok: false, message: "Email is required." };
   }
@@ -14,4 +19,13 @@ export function validateCredentials({ email, password }) {
   }
 
   return { ok: true };
+}
+
+// Validate the signup payload.
+export function validateSignupCredentials({ name, email, password }) {
+  if (typeof name !== "string" || name.trim() === "") {
+    return { ok: false, message: "Name is required." };
+  }
+
+  return validateLoginCredentials({ email, password });
 }

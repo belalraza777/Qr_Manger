@@ -28,13 +28,13 @@ export default function LoginPage() {
       const data = await response.json();
 
       if (!response.ok) {
-        setStatus({ type: "error", message: data.error || "Login failed." });
+        setStatus({ type: "error", message: data.message || "Login failed." });
         return;
       }
 
       setUser({
-        email: data?.data?.email || email,
         name: data?.data?.name || "",
+        email: data?.data?.email || email,
         token: data?.data?.token || "",
       });
       setStatus({ type: "success", message: "Logged in." });

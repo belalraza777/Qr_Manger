@@ -19,14 +19,19 @@ export default function Header() {
           </Link>
           {user?.email ? (
             <>
+              {user?.name ? (
+                <Link
+                  className="rounded-full bg-neutral-100 px-3 py-1 text-xs font-medium text-neutral-700 hover:text-black"
+                  href="/profile"
+                >
+                  {user.name}
+                </Link>
+              ) : null}
               <Link className="hover:text-black" href="/create">
                 Create
               </Link>
               <Link className="hover:text-black" href="/dashboard">
                 Dashboard
-              </Link>
-              <Link className="hover:text-black" href="/profile">
-                Profile
               </Link>
               <LogoutButton />
             </>

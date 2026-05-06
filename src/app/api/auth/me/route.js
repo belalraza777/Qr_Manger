@@ -23,7 +23,11 @@ export async function GET() {
     return Response.json({
       statuscode: 200,
       success: true,
-      data: { userId: payload?.userId || null, email: payload?.email || null },
+      data: {
+        userId: payload?.userId || null,
+        name: payload?.name || null,
+        email: payload?.email || null,
+      },
       message: "Authenticated.",
     });
   } catch (error) {

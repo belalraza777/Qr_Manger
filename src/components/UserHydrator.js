@@ -24,10 +24,10 @@ export default function UserHydrator() {
 
         const data = await response.json();
 
-        if (isMounted && data?.data?.email) {
+        if (isMounted && data?.data) {
           setUser({
-            email: data.data.email,
             name: data.data.name || "",
+            email: data.data.email,
             token: data.data.token || "",
           });
         }
