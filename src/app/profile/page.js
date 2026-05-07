@@ -2,42 +2,53 @@
 
 import Link from "next/link";
 import useUserStore from "@/store/userStore";
+import { FaEnvelope, FaSignInAlt, FaUserCircle, FaUserPlus } from "react-icons/fa";
+import LogoutButton from "@/components/LogoutButton";
 
 export default function ProfilePage() {
   const user = useUserStore((state) => state.user);
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-2xl flex-col gap-6 px-6 py-16">
+    <main className="mx-auto flex min-h-screen w-full max-w-2xl flex-col gap-6 px-4 py-10 sm:px-6 sm:py-16">
       <header className="space-y-2">
-        <h1 className="text-3xl font-semibold tracking-tight">Profile</h1>
-        <p className="text-sm text-neutral-500">Your account details at a glance.</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--color-ink-70)]">Account</p>
+        <h1 className="text-2xl font-semibold tracking-tight text-[var(--color-ink)] sm:text-3xl">Profile</h1>
+        <p className="text-sm text-[var(--color-ink-70)]">Your account details at a glance.</p>
       </header>
 
-      <section className="rounded-3xl border border-neutral-200 bg-white p-6 shadow-sm">
+      <section className="theme-card rounded-3xl p-6">
         {user ? (
           <div className="space-y-4 text-sm">
             <div>
-              <p className="text-neutral-500">Name</p>
-              <p className="mt-1 text-base font-medium text-neutral-900">
+              <p className="inline-flex items-center gap-2 text-[var(--color-ink-70)]">
+                <FaUserCircle className="h-3.5 w-3.5" />
+                Name
+              </p>
+              <p className="mt-1 text-base font-medium text-[var(--color-ink)]">
                 {user.name || "Not set"}
               </p>
             </div>
             <div>
-              <p className="text-neutral-500">Email</p>
-              <p className="mt-1 text-base font-medium text-neutral-900">{user.email}</p>
+              <p className="inline-flex items-center gap-2 text-[var(--color-ink-70)]">
+                <FaEnvelope className="h-3.5 w-3.5" />
+                Email
+              </p>
+              <p className="mt-1 text-base font-medium text-[var(--color-ink)]">{user.email}</p>
+            </div>
+            <div className="pt-2">
+              <LogoutButton />
             </div>
           </div>
         ) : (
           <div className="space-y-4 text-sm">
-            <p className="text-neutral-600">You are not signed in.</p>
+            <p className="text-[var(--color-ink-70)]">You are not signed in.</p>
             <div className="flex gap-3">
-              <Link className="rounded bg-black px-4 py-2 font-semibold text-white" href="/login">
+              <Link className="btn btn-primary" href="/login">
+                <FaSignInAlt className="h-4 w-4" />
                 Log in
               </Link>
-              <Link
-                className="rounded border border-neutral-300 px-4 py-2 font-semibold"
-                href="/signup"
-              >
+              <Link className="btn btn-secondary" href="/signup">
+                <FaUserPlus className="h-4 w-4" />
                 Sign up
               </Link>
             </div>

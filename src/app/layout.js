@@ -1,7 +1,14 @@
 import "./globals.css";
+import { Space_Grotesk } from "next/font/google";
+import { Toaster } from "react-hot-toast";
 import UserHydrator from "@/components/UserHydrator";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+
+const spaceGrotesk = Space_Grotesk({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+});
 
 // Default metadata for the app.
 export const metadata = {
@@ -13,9 +20,22 @@ export default function RootLayout({ children }) {
   // Shared HTML shell for all pages.
   return (
     <html lang="en">
-      <body>
+      <body className={spaceGrotesk.className}>
         <UserHydrator />
-        <div className="flex min-h-screen flex-col bg-neutral-50 text-neutral-900">
+        <Toaster
+          position="top-right"
+          toastOptions={{
+            duration: 3200,
+            style: {
+              background: "#ffffff",
+              color: "#1a1a1f",
+              border: "1px solid rgba(26, 26, 31, 0.12)",
+              borderRadius: "16px",
+              boxShadow: "0 12px 30px rgba(26, 26, 31, 0.12)",
+            },
+          }}
+        />
+        <div className="app-shell flex min-h-screen flex-col">
           <Header />
           <div className="flex-1">{children}</div>
           <Footer />

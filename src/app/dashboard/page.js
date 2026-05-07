@@ -2,14 +2,14 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-
-const emptyStatus = { type: "idle", message: "" };
+import { FaDownload, FaEdit, FaEye, FaPlus, FaSave, FaTimes, FaTrashAlt } from "react-icons/fa";
+import toast from "react-hot-toast";
 
 // Dashboard page with QR list and actions.
 export default function Dashboard() {
   const [qrs, setQrs] = useState([]);
-  const [status, setStatus] = useState({ type: "loading", message: "Loading..." });
-  const [actionStatus, setActionStatus] = useState(emptyStatus);
+  const [status, setStatus] = useState({ type: "loading" });
+  const [hasLoaded, setHasLoaded] = useState(false);
   const [editId, setEditId] = useState(null);
   const [editForm, setEditForm] = useState({ title: "", url: "" });
 
@@ -17,7 +17,7 @@ export default function Dashboard() {
 
   // Fetch the user's QR list.
   async function loadQrs() {
-    setStatus({ type: "loading", message: "Loading..." });
+    setStatus({ type: "loading" });
 
     try {
       const response = await fetch("/api/qr", {
@@ -28,15 +28,18 @@ export default function Dashboard() {
 
       if (!response.ok) {
         setQrs([]);
-        setStatus({ type: "error", message: data.message || "Unable to load QRs." });
+        setStatus({ type: "idle" });
+        toast.error(data.message || "Unable to load QRs.");
         return;
       }
 
       setQrs(data?.data || []);
-      setStatus({ type: "success", message: "" });
+      setStatus({ type: "idle" });
+      setHasLoaded(true);
     } catch (error) {
       setQrs([]);
-      setStatus({ type: "error", message: "Network error. Try again." });
+      setStatus({ type: "idle" });
+      toast.error("Network error. Try again.");
     }
   }
 
@@ -49,7 +52,6 @@ export default function Dashboard() {
   function startEdit(qr) {
     setEditId(qr.qrId);
     setEditForm({ title: qr.title || "", url: qr.originalUrl || "" });
-    setActionStatus(emptyStatus);
   }
 
   // Reset edit state for the row.
@@ -60,7 +62,7 @@ export default function Dashboard() {
 
   // Persist edits for a QR row.
   async function saveEdit(qrId) {
-    setActionStatus({ type: "loading", message: "Saving..." });
+    const toastId = toast.loading("Saving changes...");
 
     try {
       const response = await fetch(`/api/qr/${qrId}`, {
@@ -73,18 +75,18 @@ export default function Dashboard() {
       const data = await response.json();
 
       if (!response.ok) {
-        setActionStatus({ type: "error", message: data.message || "Update failed." });
+        toast.error(data.message || "Update failed.", { id: toastId });
         return;
       }
 
       setQrs((prev) =>
         prev.map((item) => (item.qrId === qrId ? { ...item, ...data.data } : item))
       );
-      setActionStatus({ type: "success", message: "QR updated." });
+      toast.success("QR updated.", { id: toastId });
       setEditId(null);
       setEditForm({ title: "", url: "" });
     } catch (error) {
-      setActionStatus({ type: "error", message: "Network error. Try again." });
+      toast.error("Network error. Try again.", { id: toastId });
     }
   }
 
@@ -94,7 +96,7 @@ export default function Dashboard() {
       return;
     }
 
-    setActionStatus({ type: "loading", message: "Deleting..." });
+    const toastId = toast.loading("Deleting QR...");
 
     try {
       const response = await fetch(`/api/qr/${qrId}`, {
@@ -105,49 +107,37 @@ export default function Dashboard() {
       const data = await response.json();
 
       if (!response.ok) {
-        setActionStatus({ type: "error", message: data.message || "Delete failed." });
+        toast.error(data.message || "Delete failed.", { id: toastId });
         return;
       }
 
       setQrs((prev) => prev.filter((item) => item.qrId !== qrId));
-      setActionStatus({ type: "success", message: "QR deleted." });
+      toast.success("QR deleted.", { id: toastId });
     } catch (error) {
-      setActionStatus({ type: "error", message: "Network error. Try again." });
+      toast.error("Network error. Try again.", { id: toastId });
     }
   }
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-5xl flex-col gap-8 px-6 py-16">
+    <main className="mx-auto flex min-h-screen w-full max-w-5xl flex-col gap-8 px-4 py-10 sm:px-6 sm:py-16">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-2">
-          <h1 className="text-3xl font-semibold tracking-tight">Dashboard</h1>
-          <p className="text-sm text-neutral-500">Manage your QR destinations and links.</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--color-ink-70)]">Overview</p>
+          <h1 className="text-3xl font-semibold tracking-tight text-[var(--color-ink)]">Dashboard</h1>
+          <p className="text-sm text-[var(--color-ink-70)]">Manage your QR destinations and links.</p>
         </div>
-        <Link className="rounded bg-black px-4 py-2 text-sm font-semibold text-white" href="/create">
+        <Link className="btn btn-primary" href="/create">
+          <FaPlus className="h-4 w-4" />
           Create new QR
         </Link>
       </header>
 
-      {status.type === "error" ? (
-        <p className="text-sm text-red-600">{status.message}</p>
-      ) : null}
-
-      {actionStatus.type !== "idle" ? (
-        <p
-          className={`text-sm ${
-            actionStatus.type === "error" ? "text-red-600" : "text-green-600"
-          }`}
-        >
-          {actionStatus.message}
-        </p>
-      ) : null}
-
       {status.type === "loading" ? (
-        <p className="text-sm text-neutral-500">Loading your QR codes...</p>
+        <p className="text-sm text-[var(--color-ink-70)]">Loading your QR codes...</p>
       ) : null}
 
-      {!hasQrs && status.type === "success" ? (
-        <div className="rounded-3xl border border-dashed border-neutral-300 bg-white p-8 text-center text-sm text-neutral-600">
+      {!hasQrs && hasLoaded ? (
+        <div className="rounded-3xl border border-dashed border-[rgba(26,26,31,0.3)] bg-white/70 p-8 text-center text-sm text-[var(--color-ink-70)]">
           No QR codes yet. Create one to get started.
         </div>
       ) : null}
@@ -158,47 +148,61 @@ export default function Dashboard() {
             const isEditing = editId === qr.qrId;
 
             return (
-              <article key={qr.qrId} className="rounded-3xl border border-neutral-200 bg-white p-6 shadow-sm">
+              <article key={qr.qrId} className="theme-card rounded-3xl p-6">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                  <div className="space-y-2">
-                    <div className="text-sm text-neutral-500">Short link</div>
-                    <Link className="text-base font-semibold text-black underline" href={qr.qrUrl}>
-                      {qr.qrUrl}
-                    </Link>
-                    <div className="text-xs text-neutral-500">Scans: {qr.scanCount || 0}</div>
+                  <div className="space-y-3">
+                    <div className="text-sm text-[var(--color-ink-70)]">Short link</div>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <a
+                        className="text-base font-semibold text-[var(--color-ink)] underline"
+                        href={qr.qrUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        {qr.qrUrl}
+                      </a>
+                      <span className="theme-pill inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold">
+                        <FaEye className="h-3.5 w-3.5" />
+                        {qr.scanCount || 0} scans
+                      </span>
+                    </div>
                   </div>
                   <div className="flex gap-2">
                     {isEditing ? (
                       <>
                         <button
-                          className="rounded bg-black px-3 py-1.5 text-xs font-semibold text-white"
+                          className="btn btn-primary btn-sm"
                           type="button"
                           onClick={() => saveEdit(qr.qrId)}
                         >
+                          <FaSave className="h-3.5 w-3.5" />
                           Save
                         </button>
                         <button
-                          className="rounded border border-neutral-300 px-3 py-1.5 text-xs font-semibold"
+                          className="btn btn-secondary btn-sm"
                           type="button"
                           onClick={cancelEdit}
                         >
+                          <FaTimes className="h-3.5 w-3.5" />
                           Cancel
                         </button>
                       </>
                     ) : (
                       <>
                         <button
-                          className="rounded border border-neutral-300 px-3 py-1.5 text-xs font-semibold"
+                          className="btn btn-secondary btn-sm"
                           type="button"
                           onClick={() => startEdit(qr)}
                         >
+                          <FaEdit className="h-3.5 w-3.5" />
                           Edit
                         </button>
                         <button
-                          className="rounded border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-600"
+                          className="btn btn-danger btn-sm"
                           type="button"
                           onClick={() => deleteQr(qr.qrId)}
                         >
+                          <FaTrashAlt className="h-3.5 w-3.5" />
                           Delete
                         </button>
                       </>
@@ -209,10 +213,10 @@ export default function Dashboard() {
                 <div className="mt-4 grid gap-4 text-sm sm:grid-cols-[160px_1fr]">
                   {isEditing ? (
                     <div className="grid gap-3 sm:col-span-2 sm:grid-cols-2">
-                      <label className="flex flex-col gap-1">
+                      <label className="flex flex-col gap-1 text-[var(--color-ink)]">
                         Title
                         <input
-                          className="rounded border border-neutral-300 px-3 py-2"
+                          className="input-base"
                           type="text"
                           value={editForm.title}
                           onChange={(event) =>
@@ -221,10 +225,10 @@ export default function Dashboard() {
                           placeholder="Optional label"
                         />
                       </label>
-                      <label className="flex flex-col gap-1">
+                      <label className="flex flex-col gap-1 text-[var(--color-ink)]">
                         Destination URL
                         <input
-                          className="rounded border border-neutral-300 px-3 py-2"
+                          className="input-base"
                           type="url"
                           value={editForm.url}
                           onChange={(event) =>
@@ -238,31 +242,32 @@ export default function Dashboard() {
                   ) : (
                     <>
                       {qr.qrImage ? (
-                        <div className="flex flex-col items-center gap-3 rounded-2xl border border-neutral-100 bg-neutral-50 p-4">
+                        <div className="flex flex-col items-center gap-3 rounded-2xl border border-[rgba(26,26,31,0.08)] bg-[rgba(150,226,255,0.25)] p-4">
                           <img
-                            className="h-32 w-32 rounded bg-white p-2"
+                            className="h-32 w-32 rounded-xl bg-white p-2"
                             src={qr.qrImage}
                             alt="QR code"
                           />
                           <a
-                            className="inline-flex rounded border border-neutral-300 px-3 py-1 text-xs font-semibold"
+                            className="btn btn-secondary btn-sm"
                             href={qr.qrImage}
                             download={`qr-${qr.shortId}.png`}
                           >
+                            <FaDownload className="h-3.5 w-3.5" />
                             Download PNG
                           </a>
                         </div>
                       ) : null}
                       <div className="space-y-3">
                         <div>
-                          <p className="text-neutral-500">Title</p>
-                          <p className="mt-1 font-medium text-neutral-900">
+                          <p className="text-[var(--color-ink-70)]">Title</p>
+                          <p className="mt-1 font-medium text-[var(--color-ink)]">
                             {qr.title || "Untitled"}
                           </p>
                         </div>
                         <div>
-                          <p className="text-neutral-500">Destination URL</p>
-                          <p className="mt-1 break-all font-medium text-neutral-900">
+                          <p className="text-[var(--color-ink-70)]">Destination URL</p>
+                          <p className="mt-1 break-all font-medium text-[var(--color-ink)]">
                             {qr.originalUrl}
                           </p>
                         </div>
