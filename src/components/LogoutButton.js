@@ -2,6 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import useUserStore from "@/store/userStore";
+import toast from "react-hot-toast";
+
 
 export default function LogoutButton() {
   const router = useRouter();
@@ -13,8 +15,11 @@ export default function LogoutButton() {
 
     try {
       await fetch("/api/auth/logout", { method: "POST" });
+      toast.success("Logged out.");
+
     } catch (error) {
       // Best-effort logout; cookie might already be gone.
+      toast.error("Error occurred while logging out.");
     }
 
     router.push("/login");
