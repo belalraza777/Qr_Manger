@@ -1,14 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useQRCode } from "next-qrcode";
 import { FaDownload, FaEdit, FaEye, FaPlus, FaSave, FaTimes, FaTrashAlt } from "react-icons/fa";
 import toast from "react-hot-toast";
 import { useProtectedRoute } from "@/hooks/useProtectedRoute";
 
+const DOWNLOAD_OUTPUT_SIZE = 1024;
+const DOWNLOAD_RENDER_SIZE = 2048;
+
 // Dashboard page with QR list and actions.
 export default function Dashboard() {
   useProtectedRoute();
+  const { Canvas } = useQRCode();
+  const qrDownloadCanvasRefs = useRef({});
   const [qrs, setQrs] = useState([]);
   const [status, setStatus] = useState({ type: "loading" });
   const [hasLoaded, setHasLoaded] = useState(false);
@@ -117,6 +123,40 @@ export default function Dashboard() {
       toast.success("QR deleted.", { id: toastId });
     } catch (error) {
       toast.error("Network error. Try again.", { id: toastId });
+    }
+  }
+
+  // Download PNG from the rendered next-qrcode canvas for a card.
+  function downloadCanvasQr(qrId, shortId) {
+    const wrapper = qrDownloadCanvasRefs.current[qrId];
+    const canvas = wrapper?.querySelector("canvas");
+
+    if (!canvas) {
+      toast.error("QR preview not ready yet.");
+      return;
+    }
+
+    try {
+      const exportCanvas = document.createElement("canvas");
+      exportCanvas.width = DOWNLOAD_OUTPUT_SIZE;
+      exportCanvas.height = DOWNLOAD_OUTPUT_SIZE;
+
+      const context = exportCanvas.getContext("2d");
+      if (!context) {
+        toast.error("Unable to prepare QR image.");
+        return;
+      }
+
+      context.imageSmoothingEnabled = false;
+      context.drawImage(canvas, 0, 0, DOWNLOAD_OUTPUT_SIZE, DOWNLOAD_OUTPUT_SIZE);
+
+      const dataUrl = exportCanvas.toDataURL("image/png");
+      const link = document.createElement("a");
+      link.href = dataUrl;
+      link.download = `qr-${shortId}.png`;
+      link.click();
+    } catch (error) {
+      toast.error("Unable to download QR image.");
     }
   }
 
@@ -243,21 +283,51 @@ export default function Dashboard() {
                     </div>
                   ) : (
                     <>
-                      {qr.qrImage ? (
+                      {qr.qrUrl ? (
                         <div className="flex flex-col items-center gap-3 rounded-2xl border border-[rgba(26,26,31,0.08)] bg-[rgba(150,226,255,0.25)] p-4">
-                          <img
-                            className="h-32 w-32 rounded-xl bg-white p-2"
-                            src={qr.qrImage}
-                            alt="QR code"
-                          />
-                          <a
+                          <div className="rounded-xl bg-white p-2">
+                            <Canvas
+                              text={qr.qrUrl}
+                              options={{
+                                errorCorrectionLevel: "M",
+                                margin: 2,
+                                width: 128,
+                                color: {
+                                  dark: "#010599FF",
+                                  light: "#FFBF60FF",
+                                },
+                              }}
+                            />
+                          </div>
+                          <div
+                            ref={(element) => {
+                              if (element) {
+                                qrDownloadCanvasRefs.current[qr.qrId] = element;
+                              }
+                            }}
+                            className="hidden"
+                          >
+                            <Canvas
+                              text={qr.qrUrl}
+                              options={{
+                                errorCorrectionLevel: "M",
+                                margin: 2,
+                                width: DOWNLOAD_RENDER_SIZE,
+                                color: {
+                                  dark: "#010599FF",
+                                  light: "#FFBF60FF",
+                                },
+                              }}
+                            />
+                          </div>
+                          <button
                             className="btn btn-secondary btn-sm"
-                            href={qr.qrImage}
-                            download={`qr-${qr.shortId}.png`}
+                            type="button"
+                            onClick={() => downloadCanvasQr(qr.qrId, qr.shortId)}
                           >
                             <FaDownload className="h-3.5 w-3.5" />
                             Download PNG
-                          </a>
+                          </button>
                         </div>
                       ) : null}
                       <div className="space-y-3">
