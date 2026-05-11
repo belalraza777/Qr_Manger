@@ -4,8 +4,10 @@ import Link from "next/link";
 import useUserStore from "@/store/userStore";
 import { FaEnvelope, FaSignInAlt, FaUserCircle, FaUserPlus } from "react-icons/fa";
 import LogoutButton from "@/components/LogoutButton";
+import { useProtectedRoute } from "@/hooks/useProtectedRoute";
 
 export default function ProfilePage() {
+  useProtectedRoute();
   const user = useUserStore((state) => state.user);
 
   return (

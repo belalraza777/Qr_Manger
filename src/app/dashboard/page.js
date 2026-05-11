@@ -4,9 +4,11 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { FaDownload, FaEdit, FaEye, FaPlus, FaSave, FaTimes, FaTrashAlt } from "react-icons/fa";
 import toast from "react-hot-toast";
+import { useProtectedRoute } from "@/hooks/useProtectedRoute";
 
 // Dashboard page with QR list and actions.
 export default function Dashboard() {
+  useProtectedRoute();
   const [qrs, setQrs] = useState([]);
   const [status, setStatus] = useState({ type: "loading" });
   const [hasLoaded, setHasLoaded] = useState(false);

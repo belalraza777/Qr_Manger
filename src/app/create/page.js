@@ -3,8 +3,10 @@
 import { useState } from "react";
 import toast from "react-hot-toast";
 import { FaCheckCircle, FaCopy, FaDownload, FaExternalLinkAlt, FaLink, FaQrcode } from "react-icons/fa";
+import { useProtectedRoute } from "@/hooks/useProtectedRoute";
 
 export default function CreateQRCode() {
+  useProtectedRoute();
   const [title, setTitle] = useState("");
   const [url, setUrl] = useState("");
   const [status, setStatus] = useState({ type: "idle" });

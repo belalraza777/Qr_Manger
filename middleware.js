@@ -74,7 +74,7 @@ export function middleware(request) {
   return NextResponse.next();
 }
 
-// Update this list when you add real protected pages.
+// Protected pages that require authentication
 export const config = {
-  matcher: ["/dashboard/:path*", "/api/qr", "/api/qr/:path*"],
+  matcher: ["/dashboard/:path*", "/create/:path*", "/profile/:path*", "/api/qr", "/api/qr/:path*"],
 };
