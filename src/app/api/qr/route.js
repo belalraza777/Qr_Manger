@@ -33,6 +33,7 @@ export async function POST(req) {
     return await createQR({
       url: body?.url,
       title: body?.title,
+      customization: body?.customization,
       userId,
       baseUrl: req.nextUrl?.origin,
     });

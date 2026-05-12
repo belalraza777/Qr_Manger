@@ -67,7 +67,18 @@ export default function CreateQRCode() {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title, url }),
+        body: JSON.stringify({
+          title,
+          url,
+          customization: {
+            width,
+            margin,
+            scale,
+            errorCorrectionLevel,
+            darkColor,
+            lightColor,
+          },
+        }),
       });
 
       const data = await response.json();

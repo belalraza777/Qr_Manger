@@ -33,6 +33,32 @@ const QRSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+    customization: {
+      width: {
+        type: Number,
+        default: 220,
+      },
+      margin: {
+        type: Number,
+        default: 3,
+      },
+      scale: {
+        type: Number,
+        default: 4,
+      },
+      errorCorrectionLevel: {
+        type: String,
+        default: "M",
+      },
+      darkColor: {
+        type: String,
+        default: "#010599",
+      },
+      lightColor: {
+        type: String,
+        default: "#ffbf60",
+      },
+    },
   },
   {
     timestamps: true,

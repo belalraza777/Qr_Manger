@@ -5,6 +5,56 @@ import { connectDb } from "@/lib/mongodb";
 
 // Helper functions for QR code management.
 
+const DEFAULT_CUSTOMIZATION = {
+  width: 220,
+  margin: 3,
+  scale: 4,
+  errorCorrectionLevel: "M",
+  darkColor: "#010599",
+  lightColor: "#ffbf60",
+};
+
+const HEX_COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/;
+const ERROR_CORRECTION_LEVELS = new Set(["L", "M", "Q", "H"]);
+
+function normalizeCustomization(input = {}) {
+  const output = {
+    ...DEFAULT_CUSTOMIZATION,
+  };
+
+  const width = Number(input?.width);
+  if (Number.isFinite(width)) {
+    output.width = Math.min(600, Math.max(120, Math.round(width)));
+  }
+
+  const margin = Number(input?.margin);
+  if (Number.isFinite(margin)) {
+    output.margin = Math.min(10, Math.max(0, Math.round(margin)));
+  }
+
+  const scale = Number(input?.scale);
+  if (Number.isFinite(scale)) {
+    output.scale = Math.min(12, Math.max(1, Math.round(scale)));
+  }
+
+  const level = String(input?.errorCorrectionLevel || "").toUpperCase();
+  if (ERROR_CORRECTION_LEVELS.has(level)) {
+    output.errorCorrectionLevel = level;
+  }
+
+  const darkColor = String(input?.darkColor || "").trim();
+  if (HEX_COLOR_PATTERN.test(darkColor)) {
+    output.darkColor = darkColor;
+  }
+
+  const lightColor = String(input?.lightColor || "").trim();
+  if (HEX_COLOR_PATTERN.test(lightColor)) {
+    output.lightColor = lightColor;
+  }
+
+  return output;
+}
+
 // Validate that a URL is HTTP or HTTPS.
 function isValidHttpUrl(value) {
   try {
@@ -43,7 +93,7 @@ function buildQrUrl({ shortId, baseUrl }) {
 }
 
 // Create a QR entry for the authenticated user.
-export async function createQR({ url, title = "", userId, baseUrl = "" }) {
+export async function createQR({ url, title = "", customization, userId, baseUrl = "" }) {
   await connectDb();
 
   if (!userId) {
@@ -74,18 +124,20 @@ export async function createQR({ url, title = "", userId, baseUrl = "" }) {
   }
 
   const shortId = await generateUniqueShortId();
+  const safeCustomization = normalizeCustomization(customization);
   const newQR = await QR.create({
     shortId,
     originalUrl,
     title: safeTitle,
     userId,
+    customization: safeCustomization,
   });
 
   const qrUrl = buildQrUrl({ shortId: newQR.shortId, baseUrl });
   let qrImage = null;
 
   try {
-    qrImage = await generateQrDataUrl(qrUrl);
+    qrImage = await generateQrDataUrl(qrUrl, safeCustomization);
   } catch (error) {
     qrImage = null;
   }
@@ -100,6 +152,7 @@ export async function createQR({ url, title = "", userId, baseUrl = "" }) {
       qrImage,
       originalUrl: newQR.originalUrl,
       title: newQR.title,
+      customization: safeCustomization,
     },
     message: "QR created.",
   });
@@ -125,10 +178,11 @@ export async function getUserQRs({ userId, baseUrl = "" }) {
   const data = await Promise.all(
     qrs.map(async (qr) => {
       const qrUrl = buildQrUrl({ shortId: qr.shortId, baseUrl });
+      const safeCustomization = normalizeCustomization(qr.customization);
       let qrImage = null;
 
       try {
-        qrImage = await generateQrDataUrl(qrUrl);
+        qrImage = await generateQrDataUrl(qrUrl, safeCustomization);
       } catch (error) {
         qrImage = null;
       }
@@ -140,6 +194,7 @@ export async function getUserQRs({ userId, baseUrl = "" }) {
         qrImage,
         originalUrl: qr.originalUrl,
         title: qr.title,
+        customization: safeCustomization,
         scanCount: qr.scanCount,
         isActive: qr.isActive,
         createdAt: qr.createdAt,
@@ -157,7 +212,7 @@ export async function getUserQRs({ userId, baseUrl = "" }) {
 }
 
 // Update a QR's destination URL and title.
-export async function updateQR({ qrId, url, title = "", userId, baseUrl = "" }) {
+export async function updateQR({ qrId, url, title = "", customization, userId, baseUrl = "" }) {
   await connectDb();
 
   if (!userId) {
@@ -199,9 +254,11 @@ export async function updateQR({ qrId, url, title = "", userId, baseUrl = "" }) 
     );
   }
 
+  const safeCustomization = normalizeCustomization(customization);
+
   const updated = await QR.findOneAndUpdate(
     { _id: qrId, userId },
-    { originalUrl, title: safeTitle },
+    { originalUrl, title: safeTitle, customization: safeCustomization },
     { new: true }
   ).lean();
 
@@ -226,6 +283,7 @@ export async function updateQR({ qrId, url, title = "", userId, baseUrl = "" }) 
       qrUrl: buildQrUrl({ shortId: updated.shortId, baseUrl }),
       originalUrl: updated.originalUrl,
       title: updated.title,
+      customization: safeCustomization,
       scanCount: updated.scanCount,
       isActive: updated.isActive,
       createdAt: updated.createdAt,
@@ -286,6 +344,14 @@ export async function deleteQR({ qrId, userId }) {
 }
 
 // Generate a PNG data URL for a short link.
-async function generateQrDataUrl(value) {
-  return QRCode.toDataURL(value, { width: 512, margin: 2 });
+async function generateQrDataUrl(value, customization = DEFAULT_CUSTOMIZATION) {
+  return QRCode.toDataURL(value, {
+    width: Math.max(256, customization.width * 2),
+    margin: customization.margin,
+    errorCorrectionLevel: customization.errorCorrectionLevel,
+    color: {
+      dark: `${customization.darkColor}FF`,
+      light: `${customization.lightColor}FF`,
+    },
+  });
 }

@@ -36,6 +36,7 @@ export async function PUT(req, { params }) {
       qrId: id,
       url: body?.url,
       title: body?.title,
+      customization: body?.customization,
       userId,
       baseUrl: req.nextUrl?.origin,
     });

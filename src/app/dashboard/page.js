@@ -9,6 +9,21 @@ import { useProtectedRoute } from "@/hooks/useProtectedRoute";
 
 const DOWNLOAD_OUTPUT_SIZE = 1024;
 const DOWNLOAD_RENDER_SIZE = 2048;
+const DEFAULT_CUSTOMIZATION = {
+  width: 220,
+  margin: 3,
+  scale: 4,
+  errorCorrectionLevel: "M",
+  darkColor: "#010599",
+  lightColor: "#ffbf60",
+};
+
+function getQrCustomization(customization = {}) {
+  return {
+    ...DEFAULT_CUSTOMIZATION,
+    ...customization,
+  };
+}
 
 // Dashboard page with QR list and actions.
 export default function Dashboard() {
@@ -19,7 +34,16 @@ export default function Dashboard() {
   const [status, setStatus] = useState({ type: "loading" });
   const [hasLoaded, setHasLoaded] = useState(false);
   const [editId, setEditId] = useState(null);
-  const [editForm, setEditForm] = useState({ title: "", url: "" });
+  const [editForm, setEditForm] = useState({
+    title: "",
+    url: "",
+    width: DEFAULT_CUSTOMIZATION.width,
+    margin: DEFAULT_CUSTOMIZATION.margin,
+    scale: DEFAULT_CUSTOMIZATION.scale,
+    errorCorrectionLevel: DEFAULT_CUSTOMIZATION.errorCorrectionLevel,
+    darkColor: DEFAULT_CUSTOMIZATION.darkColor,
+    lightColor: DEFAULT_CUSTOMIZATION.lightColor,
+  });
 
   const hasQrs = useMemo(() => Array.isArray(qrs) && qrs.length > 0, [qrs]);
 
@@ -41,7 +65,10 @@ export default function Dashboard() {
         return;
       }
 
-      setQrs(data?.data || []);
+      // Ensure newest first (createdAt desc)
+      const incoming = Array.isArray(data?.data) ? data.data.slice() : [];
+      incoming.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+      setQrs(incoming);
       setStatus({ type: "idle" });
       setHasLoaded(true);
     } catch (error) {
@@ -58,14 +85,33 @@ export default function Dashboard() {
 
   // Start editing a QR row.
   function startEdit(qr) {
+    const customization = getQrCustomization(qr.customization);
     setEditId(qr.qrId);
-    setEditForm({ title: qr.title || "", url: qr.originalUrl || "" });
+    setEditForm({
+      title: qr.title || "",
+      url: qr.originalUrl || "",
+      width: customization.width,
+      margin: customization.margin,
+      scale: customization.scale,
+      errorCorrectionLevel: customization.errorCorrectionLevel,
+      darkColor: customization.darkColor,
+      lightColor: customization.lightColor,
+    });
   }
 
   // Reset edit state for the row.
   function cancelEdit() {
     setEditId(null);
-    setEditForm({ title: "", url: "" });
+    setEditForm({
+      title: "",
+      url: "",
+      width: DEFAULT_CUSTOMIZATION.width,
+      margin: DEFAULT_CUSTOMIZATION.margin,
+      scale: DEFAULT_CUSTOMIZATION.scale,
+      errorCorrectionLevel: DEFAULT_CUSTOMIZATION.errorCorrectionLevel,
+      darkColor: DEFAULT_CUSTOMIZATION.darkColor,
+      lightColor: DEFAULT_CUSTOMIZATION.lightColor,
+    });
   }
 
   // Persist edits for a QR row.
@@ -77,7 +123,18 @@ export default function Dashboard() {
         method: "PUT",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title: editForm.title, url: editForm.url }),
+        body: JSON.stringify({
+          title: editForm.title,
+          url: editForm.url,
+          customization: {
+            width: editForm.width,
+            margin: editForm.margin,
+            scale: editForm.scale,
+            errorCorrectionLevel: editForm.errorCorrectionLevel,
+            darkColor: editForm.darkColor,
+            lightColor: editForm.lightColor,
+          },
+        }),
       });
 
       const data = await response.json();
@@ -88,11 +145,24 @@ export default function Dashboard() {
       }
 
       setQrs((prev) =>
-        prev.map((item) => (item.qrId === qrId ? { ...item, ...data.data } : item))
+        (() => {
+          const next = prev.map((item) => (item.qrId === qrId ? { ...item, ...data.data } : item));
+          next.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+          return next;
+        })()
       );
       toast.success("QR updated.", { id: toastId });
       setEditId(null);
-      setEditForm({ title: "", url: "" });
+      setEditForm({
+        title: "",
+        url: "",
+        width: DEFAULT_CUSTOMIZATION.width,
+        margin: DEFAULT_CUSTOMIZATION.margin,
+        scale: DEFAULT_CUSTOMIZATION.scale,
+        errorCorrectionLevel: DEFAULT_CUSTOMIZATION.errorCorrectionLevel,
+        darkColor: DEFAULT_CUSTOMIZATION.darkColor,
+        lightColor: DEFAULT_CUSTOMIZATION.lightColor,
+      });
     } catch (error) {
       toast.error("Network error. Try again.", { id: toastId });
     }
@@ -188,6 +258,7 @@ export default function Dashboard() {
         <section className="grid gap-4">
           {qrs.map((qr) => {
             const isEditing = editId === qr.qrId;
+            const qrCustomization = getQrCustomization(qr.customization);
 
             return (
               <article key={qr.qrId} className="theme-card rounded-3xl p-6">
@@ -280,6 +351,82 @@ export default function Dashboard() {
                           required
                         />
                       </label>
+                      <label className="flex flex-col gap-1 text-[var(--color-ink)]">
+                        Width
+                        <input
+                          className="input-base"
+                          type="number"
+                          min="120"
+                          max="600"
+                          value={editForm.width}
+                          onChange={(event) =>
+                            setEditForm((prev) => ({ ...prev, width: Number(event.target.value || 120) }))
+                          }
+                        />
+                      </label>
+                      <label className="flex flex-col gap-1 text-[var(--color-ink)]">
+                        Margin
+                        <input
+                          className="input-base"
+                          type="number"
+                          min="0"
+                          max="10"
+                          value={editForm.margin}
+                          onChange={(event) =>
+                            setEditForm((prev) => ({ ...prev, margin: Number(event.target.value || 0) }))
+                          }
+                        />
+                      </label>
+                      <label className="flex flex-col gap-1 text-[var(--color-ink)]">
+                        Scale
+                        <input
+                          className="input-base"
+                          type="number"
+                          min="1"
+                          max="12"
+                          value={editForm.scale}
+                          onChange={(event) =>
+                            setEditForm((prev) => ({ ...prev, scale: Number(event.target.value || 1) }))
+                          }
+                        />
+                      </label>
+                      <label className="flex flex-col gap-1 text-[var(--color-ink)]">
+                        Error correction
+                        <select
+                          className="input-base"
+                          value={editForm.errorCorrectionLevel}
+                          onChange={(event) =>
+                            setEditForm((prev) => ({ ...prev, errorCorrectionLevel: event.target.value }))
+                          }
+                        >
+                          <option value="L">Low (L)</option>
+                          <option value="M">Medium (M)</option>
+                          <option value="Q">Quartile (Q)</option>
+                          <option value="H">High (H)</option>
+                        </select>
+                      </label>
+                      <label className="flex flex-col gap-1 text-[var(--color-ink)]">
+                        Foreground color
+                        <input
+                          className="input-base h-11"
+                          type="color"
+                          value={editForm.darkColor}
+                          onChange={(event) =>
+                            setEditForm((prev) => ({ ...prev, darkColor: event.target.value }))
+                          }
+                        />
+                      </label>
+                      <label className="flex flex-col gap-1 text-[var(--color-ink)]">
+                        Background color
+                        <input
+                          className="input-base h-11"
+                          type="color"
+                          value={editForm.lightColor}
+                          onChange={(event) =>
+                            setEditForm((prev) => ({ ...prev, lightColor: event.target.value }))
+                          }
+                        />
+                      </label>
                     </div>
                   ) : (
                     <>
@@ -289,12 +436,13 @@ export default function Dashboard() {
                             <Canvas
                               text={qr.qrUrl}
                               options={{
-                                errorCorrectionLevel: "M",
-                                margin: 2,
+                                errorCorrectionLevel: qrCustomization.errorCorrectionLevel,
+                                margin: qrCustomization.margin,
+                                scale: qrCustomization.scale,
                                 width: 128,
                                 color: {
-                                  dark: "#010599FF",
-                                  light: "#FFBF60FF",
+                                  dark: `${qrCustomization.darkColor}FF`,
+                                  light: `${qrCustomization.lightColor}FF`,
                                 },
                               }}
                             />
@@ -310,12 +458,12 @@ export default function Dashboard() {
                             <Canvas
                               text={qr.qrUrl}
                               options={{
-                                errorCorrectionLevel: "M",
-                                margin: 2,
+                                errorCorrectionLevel: qrCustomization.errorCorrectionLevel,
+                                margin: qrCustomization.margin,
                                 width: DOWNLOAD_RENDER_SIZE,
                                 color: {
-                                  dark: "#010599FF",
-                                  light: "#FFBF60FF",
+                                  dark: `${qrCustomization.darkColor}FF`,
+                                  light: `${qrCustomization.lightColor}FF`,
                                 },
                               }}
                             />
@@ -331,6 +479,10 @@ export default function Dashboard() {
                         </div>
                       ) : null}
                       <div className="space-y-3">
+                        <div>
+                          <p className="text-[var(--color-ink-70)]">Created</p>
+                          <p className="mt-1 font-medium text-[var(--color-ink)]">{new Date(qr.createdAt).toLocaleString()}</p>
+                        </div>
                         <div>
                           <p className="text-[var(--color-ink-70)]">Title</p>
                           <p className="mt-1 font-medium text-[var(--color-ink)]">
