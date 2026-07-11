@@ -1,89 +1,142 @@
 
+
 # QR Manager
 
-Lightweight Next.js app to create, manage and share QR codes. Uses MongoDB for persistence and JWT cookies for authentication.
+Production-ready guide for the QR Manager application — a lightweight Next.js App Router application that creates, manages and serves QR codes. Data is persisted in MongoDB and authentication uses JWTs stored in HttpOnly cookies.
 
-## Quick start
+## Features
 
-- Install dependencies:
+- Create, edit, download and manage QR codes
+- User authentication (signup/login) with JWT cookie
+- Minimal server-side usage for auth-protected pages and initial data prefetch
+
+## Requirements
+
+- Node.js 18+ (tested with 18/20)
+- MongoDB instance (Atlas or self-hosted)
+
+## Environment variables
+
+Create a `.env.local` (or set environment vars in your host) with:
+
+```
+MONGODB_URI=mongodb+srv://user:pass@cluster.example/mydb
+JWT_SECRET=your-strong-secret
+NEXT_PUBLIC_BASE_URL=http://localhost:3000 # optional, used for absolute URLs
+PORT=3000 # optional
+```
+
+Security notes:
+- Use a strong `JWT_SECRET` and do not commit it.
+- When deploying, ensure cookies are set with `HttpOnly`, `Secure`, `SameSite=Strict` (or `Lax` depending on needs), and that your site runs over HTTPS.
+
+## Install & Run (Local)
+
+Install dependencies:
 
 ```bash
 npm install
 ```
 
-- Run development server:
+Run dev server:
 
 ```bash
 npm run dev
 ```
 
-- Build for production:
+Build and start for production:
 
 ```bash
 npm run build
 npm start
 ```
 
-## Scripts
+## Deployment
 
-- `dev`: Next.js development server
-- `build`: Build production assets
-- `start`: Start production server
-- `lint`: Run ESLint checks
+Vercel:
+- Set the environment variables in your Vercel project settings (`MONGODB_URI`, `JWT_SECRET`, `NEXT_PUBLIC_BASE_URL`).
+- Deploy the repo; App Router is supported out of the box.
 
-## Environment
+Docker (simple example):
 
-Create a `.env.local` with at least:
-
-```
-MONGODB_URI=<your-mongodb-uri>
-JWT_SECRET=<your-jwt-secret>
-```
-
-## Architecture & Decisions
-
-This project uses the Next.js App Router. Design choices made in this repository:
-
-- Minimal server-side usage: only protected pages (`/dashboard`, `/create`, `/profile`) use server-side page wrappers to perform authentication checks and (when useful) prefetch initial data. All interactive UI (forms, modals, editing) stays in client components.
-- Authentication: JWT stored in an HttpOnly cookie via the API routes. Server-side helpers read this cookie and verify the token for redirects and prefetching.
-
-Why this split?
-
-- Server pages are used where they provide practical value (auth gates, initial data fetch). The rest of the app remains client-side to keep development simple and interactive behavior straightforward.
-
-## Key files
-
-- `src/lib/auth.js` — JWT sign/verify helpers.
-- `src/lib/session.js` — server helper to read current user from cookie.
-- `src/lib/qr.js` — QR creation and listing helpers.
-- `src/app/api/auth/*` — login, signup, logout, me endpoints.
-- `src/app/api/qr/route.js` — QR create/list API.
-- `src/app/dashboard/page.js` — server-side dashboard shell (auth + prefetch).
-- `src/app/dashboard/DashboardClient.js` — client UI for managing QR codes.
-- `src/app/create/CreateQrForm.js` — client form for creating QRs.
-
-## Running & Development notes
-
-- The app expects a running MongoDB instance reachable at `MONGODB_URI`.
-- To debug authentication flows, inspect the `Set-Cookie` header from the `/api/auth/login` and `/api/auth/signup` responses.
-
-## Linting
-
-- Run ESLint for touched files with:
-
-```
-npm exec eslint -- <file...>
+```dockerfile
+FROM node:18-alpine
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --only=production
+COPY . .
+RUN npm run build
+ENV NODE_ENV=production
+CMD ["npm","start"]
 ```
 
-## Cleanup suggestions
+When running the container, pass environment variables (`MONGODB_URI`, `JWT_SECRET`) and use an external volume for persistent data if necessary.
 
-- The project contains a few client-side auth helpers (`UserHydrator.js`, `useProtectedRoute.js`, `userStore.js`) that can be removed or consolidated if you fully embrace server-side session handling. They are retained for backward compatibility and development convenience.
+## Architecture & Key Decisions
+
+- Next.js App Router with a pragmatic server/client split:
+	- Server-side page wrappers are used only for protected routes (`/dashboard`, `/create`, `/profile`) to perform authentication checks and to prefetch initial data where it improves UX and avoids client-side loading flashes.
+	- All interactive UI (forms, modals, canvas rendering, toasts) are implemented as client components for responsive behavior and simpler development.
+- Authentication flow:
+	- API routes under `src/app/api/auth/*` perform `login`, `signup`, and `logout` and set JWT cookie.
+	- `src/lib/auth.js` contains token sign/verify helpers.
+	- `src/lib/session.js` provides a server-side helper to read and verify the current user from the cookie.
+
+## Important files
+
+- `src/lib/auth.js` — JWT helpers (signToken/verifyToken)
+- `src/lib/session.js` — server helper to obtain current user
+- `src/lib/qr.js` — QR create/list helpers
+- `src/app/api/auth/*` — authentication API routes
+- `src/app/api/qr/route.js` — QR API (create, list)
+- `src/app/dashboard/page.js` — server shell for dashboard (auth + prefetch)
+- `src/app/dashboard/DashboardClient.js` — client UI for managing QRs
+- `src/app/create/CreateQrForm.js` — client form to create QRs
+
+## API Endpoints (summary)
+
+- `POST /api/auth/login` — credentials -> sets JWT cookie
+- `POST /api/auth/signup` — create user -> sets JWT cookie
+- `GET  /api/auth/me` — returns current user info if cookie valid
+- `POST /api/qr` — create a QR for authenticated user
+- `GET  /api/qr` — list user's QRs (authenticated)
+
+Refer to the source in `src/app/api` for request/response details.
+
+## Linting, Tests & CI
+
+- ESLint is configured; run checks locally with:
+
+```bash
+npm exec eslint -- .
+```
+
+- Add CI steps to run `npm ci`, `npm run build`, and `npm exec eslint -- .` on pull requests.
+
+## Logging, Monitoring, Backups
+
+- Configure MongoDB backups (Atlas provides automatic backups).
+- Add server-side error logging (Sentry/Datadog) in `src/app/api/*` and server pages for production reliability.
+
+## Maintenance & Cleanup Suggestions
+
+- If you decide to fully rely on server-side sessions, consider removing or consolidating these client helpers: `src/components/UserHydrator.js`, `src/hooks/useProtectedRoute.js`, `src/store/userStore.js`.
+- Keep `JWT_SECRET` rotation strategy in mind — rotating secrets requires reissuing session tokens.
+
+## Troubleshooting
+
+- "Unauthorized" responses: ensure `JWT_SECRET` matches the secret used to sign tokens and that the `Set-Cookie` is present in responses.
+- Database connection issues: confirm `MONGODB_URI` is correct and reachable from the deployment environment.
 
 ## Contributing
 
-Feel free to open issues or PRs. If you change the authentication approach or move more pages server-side, update `src/lib/session.js` and the relevant page wrappers.
+1. Fork the repo and create a feature branch.
+2. Run `npm install` and implement changes.
+3. Ensure linting passes and tests (if added) succeed.
+4. Open a PR with a clear description and testing steps.
 
 ---
 
-README generated on May 13, 2026.
+README last updated: May 13, 2026
+
 

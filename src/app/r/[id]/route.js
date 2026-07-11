@@ -1,9 +1,13 @@
 import { NextResponse } from "next/server";
+
 import { connectDb } from "@/lib/mongodb";
 import QR from "@/lib/models/QR";
 
-// Resolve short id and redirect using a route handler.
-export async function GET(_req, { params }) {
+import emitter from "@/events/emitter";
+import "@/events/analytics.listener"; // Register listener once
+
+// Resolve short id and redirect
+export async function GET(req, { params }) {
   const { id } = await params;
 
   if (!id) {
@@ -21,9 +25,16 @@ export async function GET(_req, { params }) {
   await connectDb();
 
   const qr = await QR.findOneAndUpdate(
-    { shortId: id, isActive: true },
-    { $inc: { scanCount: 1 } },
-    { new: true }
+    {
+      shortId: id,
+      isActive: true,
+    },
+    {
+      $inc: { scanCount: 1 },
+    },
+    {
+      new: true,
+    }
   ).lean();
 
   if (!qr?.originalUrl) {
@@ -38,5 +49,13 @@ export async function GET(_req, { params }) {
     );
   }
 
-  return NextResponse.redirect(qr.originalUrl, { status: 307 });
+  // Fire analytics event (non-blocking)
+  emitter.emit("qr:visited", {
+    req,
+    qrId: qr._id,
+  });
+
+  return NextResponse.redirect(qr.originalUrl, {
+    status: 307,
+  });
 }
