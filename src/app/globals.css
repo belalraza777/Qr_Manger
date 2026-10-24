@@ -1,5 +1,5 @@
 /* Tailwind base styles. */
-@import "tailwindcss";
+@import "tailwindcss"; 
 
 :root {
   --color-sky: #96e2ff;

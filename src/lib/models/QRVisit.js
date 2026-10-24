@@ -93,6 +93,7 @@ const QRVisitSchema = new mongoose.Schema(
           "embedded",
           "console",
           "unknown",
+          "bot",
         ],
         default: "unknown",
       },

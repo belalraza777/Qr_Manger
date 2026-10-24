@@ -1,4 +1,4 @@
-import "./globals.css";
+import "./globals.css"; 
 import { Space_Grotesk } from "next/font/google";
 import { Toaster } from "react-hot-toast";
 import UserHydrator from "@/components/UserHydrator";

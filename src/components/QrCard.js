@@ -1,7 +1,13 @@
 "use client";
 
 import { useQRCode } from "next-qrcode";
-import { FaDownload, FaEdit, FaEye, FaTrashAlt } from "react-icons/fa";
+import {
+    FaChartLine,
+    FaDownload,
+    FaEdit,
+    FaEye,
+    FaTrashAlt,
+} from "react-icons/fa";
 import toast from "react-hot-toast";
 import Link from "next/link";
 
@@ -57,66 +63,11 @@ export default function QrCard({
     }
 
     return (
-        <article className="theme-card rounded-3xl p-6">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                <div className="space-y-3">
-                    <div
-                        className="text-sm"
-                        style={{ color: "var(--color-ink-70)" }}
-                    >
-                        Short link
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-3">
-                        <a
-                            className="text-base font-semibold underline"
-                            style={{ color: "var(--color-ink)" }}
-                            href={qr.qrUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                        >
-                            {qr.qrUrl}
-                        </a>
-
-                        <span className="theme-pill inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold">
-                            <FaEye className="h-3.5 w-3.5" />
-                            {qr.scanCount || 0} scans
-                        </span>
-
-                        <Link
-                            href={`/dashboard/analytics/${qr.qrId}`}
-                            className="btn btn-secondary btn-sm"
-                        >
-                            <FaEye className="h-3.5 w-3.5" />
-                            View Analytics
-                        </Link>
-                    </div>
-                </div>
-
-                <div className="flex gap-2">
-                    <button
-                        className="btn btn-secondary btn-sm"
-                        type="button"
-                        onClick={() => onEdit(qr)}
-                    >
-                        <FaEdit className="h-3.5 w-3.5" />
-                        Edit
-                    </button>
-
-                    <button
-                        className="btn btn-danger btn-sm"
-                        type="button"
-                        onClick={() => onDelete(qr.qrId)}
-                    >
-                        <FaTrashAlt className="h-3.5 w-3.5" />
-                        Delete
-                    </button>
-                </div>
-            </div>
-
-            <div className="mt-4 grid gap-4 text-sm sm:grid-cols-[160px_1fr]">
+        <article className="theme-card rounded-3xl p-5 sm:p-6">
+            <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
+                {/* QR preview */}
                 {qr.qrUrl ? (
-                    <div className="flex flex-col items-center gap-3 rounded-2xl border border-[rgba(26,26,31,0.08)] bg-[rgba(150,226,255,0.25)] p-4">
+                    <div className="shrink-0 self-center rounded-2xl border border-[rgba(26,26,31,0.08)] bg-[rgba(150,226,255,0.3)] p-3">
                         <div className="rounded-xl bg-white p-2">
                             <Canvas
                                 text={qr.qrUrl}
@@ -133,6 +84,7 @@ export default function QrCard({
                             />
                         </div>
 
+                        {/* Hidden high-resolution canvas used for PNG download */}
                         <div
                             ref={(element) => {
                                 if (element) {
@@ -156,49 +108,85 @@ export default function QrCard({
                                 }}
                             />
                         </div>
+                    </div>
+                ) : null}
+
+                {/* Details */}
+                <div className="min-w-0 flex-1 space-y-4">
+                    <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-3">
+                            <h3
+                                className="text-lg font-semibold"
+                                style={{ color: "var(--color-ink)" }}
+                            >
+                                {qr.title || "Untitled"}
+                            </h3>
+
+                            <span className="theme-pill inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold">
+                                <FaEye className="h-3.5 w-3.5" />
+                                {qr.scanCount || 0} scans
+                            </span>
+                        </div>
+
+                        <a
+                            className="block break-all text-sm font-semibold underline underline-offset-4"
+                            style={{ color: "var(--color-ink)" }}
+                            href={qr.qrUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                        >
+                            {qr.qrUrl}
+                        </a>
+                    </div>
+
+                    <div
+                        className="space-y-1 text-sm"
+                        style={{ color: "var(--color-ink-70)" }}
+                    >
+                        <p className="break-all">Points to {qr.originalUrl}</p>
+                        <p>
+                            Created {new Date(qr.createdAt).toLocaleDateString()}
+                        </p>
+                    </div>
+
+                    {/* Actions */}
+                    <div className="flex flex-wrap items-center gap-2">
+                        <Link
+                            href={`/dashboard/analytics/${qr.qrId}`}
+                            className="btn btn-primary btn-sm"
+                        >
+                            <FaChartLine className="h-3.5 w-3.5" />
+                            Analytics
+                        </Link>
+
+                        {qr.qrUrl ? (
+                            <button
+                                className="btn btn-secondary btn-sm"
+                                type="button"
+                                onClick={downloadCanvasQr}
+                            >
+                                <FaDownload className="h-3.5 w-3.5" />
+                                Download
+                            </button>
+                        ) : null}
 
                         <button
                             className="btn btn-secondary btn-sm"
                             type="button"
-                            onClick={downloadCanvasQr}
+                            onClick={() => onEdit(qr)}
                         >
-                            <FaDownload className="h-3.5 w-3.5" />
-                            Download PNG
+                            <FaEdit className="h-3.5 w-3.5" />
+                            Edit
                         </button>
-                    </div>
-                ) : null}
 
-                <div className="space-y-3">
-                    <div>
-                        <p style={{ color: "var(--color-ink-70)" }}>Created</p>
-                        <p
-                            className="mt-1 font-medium"
-                            style={{ color: "var(--color-ink)" }}
+                        <button
+                            className="btn btn-danger btn-sm sm:ml-auto"
+                            type="button"
+                            onClick={() => onDelete(qr.qrId)}
                         >
-                            {new Date(qr.createdAt).toLocaleString()}
-                        </p>
-                    </div>
-
-                    <div>
-                        <p style={{ color: "var(--color-ink-70)" }}>Title</p>
-                        <p
-                            className="mt-1 font-medium"
-                            style={{ color: "var(--color-ink)" }}
-                        >
-                            {qr.title || "Untitled"}
-                        </p>
-                    </div>
-
-                    <div>
-                        <p style={{ color: "var(--color-ink-70)" }}>
-                            Destination URL
-                        </p>
-                        <p
-                            className="mt-1 break-all font-medium"
-                            style={{ color: "var(--color-ink)" }}
-                        >
-                            {qr.originalUrl}
-                        </p>
+                            <FaTrashAlt className="h-3.5 w-3.5" />
+                            Delete
+                        </button>
                     </div>
                 </div>
             </div>

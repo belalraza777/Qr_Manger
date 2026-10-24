@@ -358,9 +358,68 @@ async function generateQrDataUrl(value, customization = DEFAULT_CUSTOMIZATION) {
 }
 
 /** Get analytics for a QR owned by the authenticated user. */
-export async function getAnalytics({ qrId, userId }) {
+// export async function getAnalytics({ qrId, userId }) {
+//   await connectDb();
+
+//   if (!userId) {
+//     return Response.json(
+//       {
+//         statuscode: 401,
+//         success: false,
+//         data: null,
+//         message: "Not authenticated.",
+//       },
+//       { status: 401 }
+//     );
+//   }
+
+//   const qr = await QR.findOne({
+//     _id: qrId,
+//     userId,
+//   }).lean();
+
+//   if (!qr) {
+//     return Response.json(
+//       {
+//         statuscode: 404,
+//         success: false,
+//         data: null,
+//         message: "QR not found.",
+//       },
+//       { status: 404 }
+//     );
+//   }
+
+//   const visits = await QRVisit.find({ qrId: qr._id })
+//     .sort({ createdAt: -1 })
+//     .lean();
+
+//   return Response.json({
+//     statuscode: 200,
+//     success: true,
+//     data: {
+//       qr: {
+//         qrId: qr._id.toString(),
+//         title: qr.title,
+//         shortId: qr.shortId,
+//         originalUrl: qr.originalUrl,
+//         scanCount: qr.scanCount || 0,
+//       },
+//       visits,
+//     },
+//     message: "Analytics retrieved.",
+//   });
+// }
+
+
+
+/**
+ * Get analytics for a QR code.
+ */
+export async function getAnalytics({ qrId, userId, days = 30 }) {
   await connectDb();
 
+  // Check login.
   if (!userId) {
     return Response.json(
       {
@@ -373,10 +432,8 @@ export async function getAnalytics({ qrId, userId }) {
     );
   }
 
-  const qr = await QR.findOne({
-    _id: qrId,
-    userId,
-  }).lean();
+  // Check QR ownership.
+  const qr = await QR.findOne({ _id: qrId, userId }).lean();
 
   if (!qr) {
     return Response.json(
@@ -390,10 +447,78 @@ export async function getAnalytics({ qrId, userId }) {
     );
   }
 
-  const visits = await QRVisit.find({ qrId: qr._id })
+  // Allow only 7, 30, or 90 days.
+  const safeDays = [7, 30, 90].includes(Number(days))
+    ? Number(days)
+    : 30;
+
+  // Calculate the starting date.
+  const startDate = new Date();
+  startDate.setDate(startDate.getDate() - safeDays);
+
+  // Get visits within the selected period.
+  const filter = {
+    qrId: qr._id,
+    createdAt: { $gte: startDate },
+  };
+
+  // Get all visits needed for the analytics.
+  const visits = await QRVisit.find(filter).lean();
+
+  // Calculate summary values.
+  const totalScans = visits.length; // Total scans in the selected period.
+  const uniqueVisitors = new Set( // Unique visitors in the selected period.
+    visits.map((visit) => visit.ip).filter(Boolean)
+  ).size;
+  const bots = visits.filter((visit) => visit.device?.isBot).length; // Bot scans in the selected period.
+
+  // Count scans for each day.
+  const dailyCounts = {};
+
+  for (const visit of visits) { // Count scans for each day.
+    const date = visit.createdAt.toISOString().slice(0, 10);
+    dailyCounts[date] = (dailyCounts[date] || 0) + 1;
+  }
+
+  const dailyScans = Object.entries(dailyCounts) // Daily scan counts.
+    .sort(([dateA], [dateB]) => dateA.localeCompare(dateB))
+    .map(([date, scans]) => ({ date, scans }));
+
+  // Count scans by device type.
+  const deviceCounts = {};
+
+  for (const visit of visits) {
+    const type = visit.device?.type || "unknown";
+    deviceCounts[type] = (deviceCounts[type] || 0) + 1;
+  }
+
+  const devices = Object.entries(deviceCounts)
+    .map(([type, scans]) => ({ type, scans }))
+    .sort((a, b) => b.scans - a.scans);
+
+  // Count scans by country.
+  const countryCounts = {};
+
+  for (const visit of visits) {
+    const country = visit.geo?.country;
+
+    if (country) {
+      countryCounts[country] = (countryCounts[country] || 0) + 1;
+    }
+  }
+
+  const countries = Object.entries(countryCounts)
+    .map(([country, scans]) => ({ country, scans }))
+    .sort((a, b) => b.scans - a.scans)
+    .slice(0, 10);
+
+  // Get the latest 20 visits for the activity list.
+  const recentVisits = await QRVisit.find({ qrId: qr._id })
     .sort({ createdAt: -1 })
+    .limit(20)
     .lean();
 
+  // Return all analytics.
   return Response.json({
     statuscode: 200,
     success: true,
@@ -405,7 +530,16 @@ export async function getAnalytics({ qrId, userId }) {
         originalUrl: qr.originalUrl,
         scanCount: qr.scanCount || 0,
       },
-      visits,
+      summary: {
+        totalScans,
+        uniqueVisitors,
+        bots,
+        days: safeDays,
+      },
+      dailyScans,
+      devices,
+      countries,
+      visits: recentVisits,
     },
     message: "Analytics retrieved.",
   });

@@ -76,6 +76,7 @@ export async function GET(req, { params }) {
     return await getAnalytics({
       qrId: id,
       userId,
+      days: Number(req.nextUrl.searchParams.get("days")) || 30,
     });
   } catch (error) {
     console.error("QR Analytics API Error:", error);
