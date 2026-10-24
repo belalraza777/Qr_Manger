@@ -1,6 +1,7 @@
 import { randomBytes } from "crypto";
 import QRCode from "qrcode";
 import QR from "@/lib/models/QR";
+import QRVisit from "@/lib/models/QRVisit";
 import { connectDb } from "@/lib/mongodb";
 
 // Helper functions for QR code management.
@@ -353,5 +354,59 @@ async function generateQrDataUrl(value, customization = DEFAULT_CUSTOMIZATION) {
       dark: `${customization.darkColor}FF`,
       light: `${customization.lightColor}FF`,
     },
+  });
+}
+
+/** Get analytics for a QR owned by the authenticated user. */
+export async function getAnalytics({ qrId, userId }) {
+  await connectDb();
+
+  if (!userId) {
+    return Response.json(
+      {
+        statuscode: 401,
+        success: false,
+        data: null,
+        message: "Not authenticated.",
+      },
+      { status: 401 }
+    );
+  }
+
+  const qr = await QR.findOne({
+    _id: qrId,
+    userId,
+  }).lean();
+
+  if (!qr) {
+    return Response.json(
+      {
+        statuscode: 404,
+        success: false,
+        data: null,
+        message: "QR not found.",
+      },
+      { status: 404 }
+    );
+  }
+
+  const visits = await QRVisit.find({ qrId: qr._id })
+    .sort({ createdAt: -1 })
+    .lean();
+
+  return Response.json({
+    statuscode: 200,
+    success: true,
+    data: {
+      qr: {
+        qrId: qr._id.toString(),
+        title: qr.title,
+        shortId: qr.shortId,
+        originalUrl: qr.originalUrl,
+        scanCount: qr.scanCount || 0,
+      },
+      visits,
+    },
+    message: "Analytics retrieved.",
   });
 }

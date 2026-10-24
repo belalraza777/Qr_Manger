@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { verifyToken } from "@/lib/auth";
-import { deleteQR, updateQR } from "@/lib/qr";
+import { deleteQR, updateQR, getAnalytics } from "@/lib/qr";
 
 // Extract the user id from headers or auth cookie.
 async function getUserIdFromRequest(req) {
@@ -57,5 +57,35 @@ export async function DELETE(req, { params }) {
     });
   } catch (error) {
     return new Response("Something went wrong", { status: 500 });
+  }
+}
+
+// Fetch analytics for a QR.
+export async function GET(req, { params }) {
+  try {
+    const { id } = await params;
+    const userId = await getUserIdFromRequest(req);
+
+    if (!userId) {
+      return Response.json(
+        { success: false, message: "Unauthorized" },
+        { status: 401 }
+      );
+    }
+
+    return await getAnalytics({
+      qrId: id,
+      userId,
+    });
+  } catch (error) {
+    console.error("QR Analytics API Error:", error);
+    return Response.json(
+      {
+        success: false,
+        message: "Failed to fetch QR analytics",
+        error: error instanceof Error ? error.message : String(error),
+      },
+      { status: 500 }
+    );
   }
 }
