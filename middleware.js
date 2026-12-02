@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+// Helper function to decode the JWT token and extract the userId
 function getUserId(token) {
   try {
     const payloadPart = token.split(".")[1];
@@ -18,6 +19,7 @@ function getUserId(token) {
   }
 }
 
+// Middleware function to handle authentication and authorization
 export function middleware(request) {
   const isApiQr = request.nextUrl.pathname.startsWith("/api/qr");
   const token = request.cookies.get("token")?.value;
