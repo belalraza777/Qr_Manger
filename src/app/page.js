@@ -1,6 +1,5 @@
 import Link from "next/link";
-import { cookies } from "next/headers";
-import { verifyToken } from "@/lib/auth/auth";
+import { auth } from "@clerk/nextjs/server";
 import { FaArrowRight, FaChartLine, FaLink, FaPen } from "react-icons/fa";
 
 // Decorative QR-style pattern (1 = filled square).
@@ -55,19 +54,7 @@ function QrGlyph() {
 }
 
 export default async function Home() {
-  // Read the auth cookie on the server.
-  const cookieStore = await cookies();
-  const token = cookieStore.get("token")?.value;
-  let userName = null;
-
-  if (token) {
-    try {
-      const payload = verifyToken(token);
-      userName = payload?.name || payload?.email || null;
-    } catch (error) {
-      userName = null;
-    }
-  }
+  const { userId } = await auth();
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-16 px-4 py-10 sm:px-6 sm:py-20">
@@ -77,7 +64,7 @@ export default async function Home() {
           <div className="space-y-4">
             <h1 className="text-4xl font-semibold tracking-tight text-[var(--color-ink)] sm:text-6xl">
               QR codes you can{" "}
-              <span className="rounded-2xl bg-[var(--color-butter)] px-2">
+              <span className="rounded-2xl bg-[var(--color-butter)] px-3">
                 edit anytime.
               </span>
             </h1>
@@ -97,17 +84,17 @@ export default async function Home() {
             </Link>
           </div>
 
-          {userName ? (
+          {userId ? (
             <p className="text-sm text-[var(--color-ink-70)]">
-              Signed in as {userName}
+              You are signed in.
             </p>
           ) : (
             <p className="text-sm text-[var(--color-ink-70)]">
-              <Link className="font-semibold text-[var(--color-ink)] underline underline-offset-4" href="/login">
+              <Link className="font-semibold text-[var(--color-ink)] underline underline-offset-4" href="/sign-in">
                 Log in
               </Link>{" "}
               or{" "}
-              <Link className="font-semibold text-[var(--color-ink)] underline underline-offset-4" href="/signup">
+              <Link className="font-semibold text-[var(--color-ink)] underline underline-offset-4" href="/sign-up">
                 sign up
               </Link>{" "}
               to save your QR codes.

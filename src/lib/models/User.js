@@ -1,37 +1,39 @@
 import mongoose from "mongoose";
-import { normalizeEmail, normalizeName } from "@/lib/schemas/user";
 
-// Mongoose schema for auth users.
 const UserSchema = new mongoose.Schema(
   {
-    name: {
-      type: String,
-      required: true,
-      trim: true,
-      set: normalizeName,
-    },
-    email: {
+    clerkId: {
       type: String,
       required: true,
       unique: true,
-      lowercase: true,
-      trim: true,
-      set: normalizeEmail,
+      index: true,
     },
-    password: {
+    name: {
       type: String,
-      required: true,
+      trim: true,
+      default: "",
     },
-    createdAt: {
-      type: Date,
-      required: true,
-      default: Date.now,
+    email: {
+      type: String,
+      trim: true,
+      lowercase: true,
+      default: "",
+    },
+    image: {
+      type: String,
+      default: "",
+    },
+    role: {
+      type: String,
+      default: "USER",
     },
   },
-  { collection: "users" }
+  {
+    collection: "clerk_users",
+    timestamps: true,
+  }
 );
 
-// Refresh the model in dev so schema changes (like new fields) take effect.
 if (process.env.NODE_ENV !== "production" && mongoose.models.User) {
   delete mongoose.models.User;
 }

@@ -4,7 +4,6 @@
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { FaPlus } from "react-icons/fa";
-import { useProtectedRoute } from "@/hooks/useProtectedRoute";
 import EditQrModal from "@/components/EditQrModal";
 import useDashboardQrsStore, {
   getQrCustomization,
@@ -14,8 +13,6 @@ import QrList from "../../components/QrList";
 
 
 export default function Dashboard() {
-  useProtectedRoute();
-
   // Shared refs let each QR card access its hidden high-resolution canvas.
   const qrDownloadCanvasRefs = useRef({});
 

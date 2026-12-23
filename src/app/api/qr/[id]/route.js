@@ -1,37 +1,17 @@
-import { cookies } from "next/headers";
-import { verifyToken } from "@/lib/auth/auth";
+import { auth } from "@clerk/nextjs/server";
 import { deleteQR, updateQR, getAnalytics } from "@/lib/qr/qr";
-
-// Helper function to extract the user id from headers or auth cookie.
-async function getUserIdFromRequest(req) {
-  const headerUserId = req.headers.get("x-user-id");
-
-  if (headerUserId) {
-    return headerUserId;
-  }
-
-  const cookieStore = await cookies();
-  const token = cookieStore.get("token")?.value;
-
-  if (!token) {
-    return null;
-  }
-
-  try {
-    const payload = verifyToken(token);
-    return payload?.userId || null;
-  } catch (error) {
-    return null;
-  }
-}
 
 //UPDATE an existing QR entry by id.
 export async function PUT(req, { params }) {
   try {
     const { id } = await params;
-    const body = await req.json();
-    const userId = await getUserIdFromRequest(req);
+    const { userId } = await auth();
 
+    if (!userId) {
+      return unauthorizedResponse();
+    }
+
+    const body = await req.json();
     return await updateQR({
       qrId: id,
       url: body?.url,
@@ -49,7 +29,11 @@ export async function PUT(req, { params }) {
 export async function DELETE(req, { params }) {
   try {
     const { id } = await params;
-    const userId = await getUserIdFromRequest(req);
+    const { userId } = await auth();
+
+    if (!userId) {
+      return unauthorizedResponse();
+    }
 
     return await deleteQR({
       qrId: id,
@@ -64,13 +48,10 @@ export async function DELETE(req, { params }) {
 export async function GET(req, { params }) {
   try {
     const { id } = await params;
-    const userId = await getUserIdFromRequest(req);
+    const { userId } = await auth();
 
     if (!userId) {
-      return Response.json(
-        { success: false, message: "Unauthorized" },
-        { status: 401 }
-      );
+      return unauthorizedResponse();
     }
 
     return await getAnalytics({
@@ -89,4 +70,16 @@ export async function GET(req, { params }) {
       { status: 500 }
     );
   }
+}
+
+function unauthorizedResponse() {
+  return Response.json(
+    {
+      statuscode: 401,
+      success: false,
+      data: null,
+      message: "Not authenticated.",
+    },
+    { status: 401 }
+  );
 }

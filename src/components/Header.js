@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import useUserStore from "@/store/userStore";
-import { FaChartBar, FaHome, FaQrcode, FaSignInAlt, FaUserPlus, FaUserCircle } from "react-icons/fa";
+import { UserButton, useUser } from "@clerk/nextjs";
+import { FaChartBar, FaHome, FaQrcode, FaSignInAlt, FaUserPlus } from "react-icons/fa";
 
 export default function Header() {
-  const user = useUserStore((state) => state.user);
+  const { isLoaded, isSignedIn } = useUser();
+
   return (
     <header className="border-b border-[rgba(26,26,31,0.12)] bg-[var(--color-sky)]">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-4">
@@ -20,7 +21,7 @@ export default function Header() {
             <FaHome className="h-3.5 w-3.5" />
             Home
           </Link>
-          {user?.email ? (
+          {isLoaded && isSignedIn ? (
             <>
               <Link className="inline-flex items-center gap-2 hover:text-[var(--color-ink)]" href="/create">
                 <FaQrcode className="h-3.5 w-3.5" />
@@ -30,27 +31,20 @@ export default function Header() {
                 <FaChartBar className="h-3.5 w-3.5" />
                 Dashboard
               </Link>
-              {/* Show the signed-in profile label even if the stored name is empty. */}
-              <Link
-                className="theme-pill inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium hover:bg-[var(--color-butter)]"
-                href="/profile"
-              >
-                <FaUserCircle className="h-3.5 w-3.5" />
-                {user?.name || "Profile"}
-              </Link>
+              <UserButton />
             </>
-          ) : (
+          ) : isLoaded ? (
             <>
-              <Link className="inline-flex items-center gap-2 hover:text-[var(--color-ink)]" href="/login">
+              <Link className="inline-flex items-center gap-2 hover:text-[var(--color-ink)]" href="/sign-in">
                 <FaSignInAlt className="h-3.5 w-3.5" />
                 Log in
               </Link>
-              <Link className="inline-flex items-center gap-2 hover:text-[var(--color-ink)]" href="/signup">
+              <Link className="inline-flex items-center gap-2 hover:text-[var(--color-ink)]" href="/sign-up">
                 <FaUserPlus className="h-3.5 w-3.5" />
                 Sign up
               </Link>
             </>
-          )}
+          ) : null}
         </nav>
       </div>
     </header>
