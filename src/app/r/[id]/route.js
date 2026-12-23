@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { connectDb } from "@/lib/mongodb";
+import { connectDb } from "@/lib/database/mongodb";
 import QR from "@/lib/models/QR";
 
 import emitter from "@/events/emitter";

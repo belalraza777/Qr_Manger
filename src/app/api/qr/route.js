@@ -1,6 +1,6 @@
-import { createQR, getUserQRs } from "@/lib/qr";
+import { createQR, getUserQRs } from "@/lib/qr/qr";
 import { cookies } from "next/headers";
-import { verifyToken } from "@/lib/auth";
+import { verifyToken } from "@/lib/auth/auth";
 
 // Extract the user id from headers or auth cookie.
 async function getUserIdFromRequest(req) {

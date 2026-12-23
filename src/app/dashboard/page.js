@@ -2,14 +2,13 @@
 "use client";
 
 import Link from "next/link";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { FaPlus } from "react-icons/fa";
 import { useProtectedRoute } from "@/hooks/useProtectedRoute";
 import EditQrModal from "@/components/EditQrModal";
-import {
-  useDashboardQrs,
+import useDashboardQrsStore, {
   getQrCustomization,
-} from "../../hooks/useDashboardQrs";
+} from "@/store/dashboardQrsStore";
 import QrList from "../../components/QrList";
 
 
@@ -20,19 +19,22 @@ export default function Dashboard() {
   // Shared refs let each QR card access its hidden high-resolution canvas.
   const qrDownloadCanvasRefs = useRef({});
 
-  const {
-    qrs,
-    status,
-    hasLoaded,
-    editId,
-    isSaving,
-    editForm,
-    setEditForm,
-    startEdit,
-    cancelEdit,
-    saveEdit,
-    deleteQr,
-  } = useDashboardQrs();
+  const qrs = useDashboardQrsStore((state) => state.qrs);
+  const status = useDashboardQrsStore((state) => state.status);
+  const hasLoaded = useDashboardQrsStore((state) => state.hasLoaded);
+  const editId = useDashboardQrsStore((state) => state.editId);
+  const isSaving = useDashboardQrsStore((state) => state.isSaving);
+  const editForm = useDashboardQrsStore((state) => state.editForm);
+  const setEditForm = useDashboardQrsStore((state) => state.setEditForm);
+  const loadQrs = useDashboardQrsStore((state) => state.loadQrs);
+  const startEdit = useDashboardQrsStore((state) => state.startEdit);
+  const cancelEdit = useDashboardQrsStore((state) => state.cancelEdit);
+  const saveEdit = useDashboardQrsStore((state) => state.saveEdit);
+  const deleteQr = useDashboardQrsStore((state) => state.deleteQr);
+
+  useEffect(() => {
+    void loadQrs();
+  }, [loadQrs]);
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-5xl flex-col gap-8 px-4 py-10 sm:px-6 sm:py-16">

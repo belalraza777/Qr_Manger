@@ -1,5 +1,5 @@
 import emitter from "./emitter";
-import { trackVisit } from "@/lib/analytics";
+import { trackVisit } from "@/lib/analytics/analytics";
 
 emitter.on("qr:visited", async ({ req, qrId }) => {
   try {

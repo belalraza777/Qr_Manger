@@ -2,7 +2,7 @@ import { randomBytes } from "crypto";
 import QRCode from "qrcode";
 import QR from "@/lib/models/QR";
 import QRVisit from "@/lib/models/QRVisit";
-import { connectDb } from "@/lib/mongodb";
+import { connectDb } from "@/lib/database/mongodb";
 
 // Helper functions for QR code management.
 

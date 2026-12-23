@@ -1,6 +1,6 @@
 
 import QRVisit from "@/lib/models/QRVisit";
-import { getDeviceInfo, getGeoInfo } from "@/lib/visitor";
+import { getDeviceInfo, getGeoInfo } from "@/lib/analytics/visitor";
 
 export async function trackVisit({ req, qrId }) {
   const [device, geo] = await Promise.all([

@@ -1,8 +1,8 @@
 import { cookies } from "next/headers";
-import { verifyToken } from "@/lib/auth";
-import { deleteQR, updateQR, getAnalytics } from "@/lib/qr";
+import { verifyToken } from "@/lib/auth/auth";
+import { deleteQR, updateQR, getAnalytics } from "@/lib/qr/qr";
 
-// Extract the user id from headers or auth cookie.
+// Helper function to extract the user id from headers or auth cookie.
 async function getUserIdFromRequest(req) {
   const headerUserId = req.headers.get("x-user-id");
 
@@ -25,7 +25,7 @@ async function getUserIdFromRequest(req) {
   }
 }
 
-// Update an existing QR entry by id.
+//UPDATE an existing QR entry by id.
 export async function PUT(req, { params }) {
   try {
     const { id } = await params;
@@ -45,7 +45,7 @@ export async function PUT(req, { params }) {
   }
 }
 
-// Delete a QR entry by id.
+// DELETE a QR entry by id.
 export async function DELETE(req, { params }) {
   try {
     const { id } = await params;
@@ -60,7 +60,7 @@ export async function DELETE(req, { params }) {
   }
 }
 
-// Fetch analytics for a QR.
+// FETCH analytics for a QR.
 export async function GET(req, { params }) {
   try {
     const { id } = await params;

@@ -1,6 +1,6 @@
 import bcrypt from "bcryptjs";
-import { signToken } from "@/lib/auth";
-import { connectDb } from "@/lib/mongodb";
+import { signToken } from "@/lib/auth/auth";
+import { connectDb } from "@/lib/database/mongodb";
 import User from "@/lib/models/User";
 import { normalizeEmail, validateLoginCredentials } from "@/lib/schemas/user";
 import { cookies } from "next/headers";

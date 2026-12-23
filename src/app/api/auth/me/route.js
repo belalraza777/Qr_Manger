@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
-import { verifyToken } from "@/lib/auth";
-import { connectDb } from "@/lib/mongodb";
+import { verifyToken } from "@/lib/auth/auth";
+import { connectDb } from "@/lib/database/mongodb";
 import User from "@/lib/models/User";
 
 export async function GET() {

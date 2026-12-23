@@ -1,9 +1,9 @@
-
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { create } from "zustand";
 import toast from "react-hot-toast";
 
+// Fallback design settings used when a QR has partial or missing customization.
 export const DEFAULT_CUSTOMIZATION = {
   width: 220,
   margin: 3,
@@ -13,6 +13,7 @@ export const DEFAULT_CUSTOMIZATION = {
   lightColor: "#ffbf60",
 };
 
+// Merge the default design settings with any partial customization from the API.
 export function getQrCustomization(customization = {}) {
   return {
     ...DEFAULT_CUSTOMIZATION,
@@ -20,6 +21,7 @@ export function getQrCustomization(customization = {}) {
   };
 }
 
+// Start each edit session with a clean form and the default design settings.
 function getEmptyEditForm() {
   return {
     title: "",
@@ -28,18 +30,25 @@ function getEmptyEditForm() {
   };
 }
 
-export function useDashboardQrs() {
-  const [qrs, setQrs] = useState([]);
-  const [status, setStatus] = useState({ type: "loading" });
-  const [hasLoaded, setHasLoaded] = useState(false);
+// Share the QR list, loading state, and edit workflow across dashboard components.
+const useDashboardQrsStore = create((set, get) => ({
+  qrs: [],
+  status: { type: "loading" },
+  hasLoaded: false,
+  editId: null,
+  isSaving: false,
+  editForm: getEmptyEditForm(),
 
-  const [editId, setEditId] = useState(null);
-  const [isSaving, setIsSaving] = useState(false);
-  const [editForm, setEditForm] = useState(getEmptyEditForm);
+  // Accept both a form value and the functional updates used by the edit modal.
+  setEditForm: (updater) =>
+    set((state) => ({
+      editForm:
+        typeof updater === "function" ? updater(state.editForm) : updater,
+    })),
 
-  // Fetch QR codes and keep newest items first.
-  const loadQrs = useCallback(async () => {
-    setStatus({ type: "loading" });
+  // Fetch the user's QRs and keep the newest ones first.
+  loadQrs: async () => {
+    set({ status: { type: "loading" } });
 
     try {
       const response = await fetch("/api/qr", {
@@ -50,60 +59,55 @@ export function useDashboardQrs() {
       const data = await response.json();
 
       if (!response.ok) {
-        setQrs([]);
-        setStatus({ type: "idle" });
+        set({ qrs: [], status: { type: "idle" } });
         toast.error(data.message || "Unable to load QRs.");
         return;
       }
 
-      const incoming = Array.isArray(data?.data)
-        ? data.data.slice()
-        : [];
+      const incoming = Array.isArray(data?.data) ? data.data.slice() : [];
 
       incoming.sort(
         (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
       );
 
-      setQrs(incoming);
-      setStatus({ type: "idle" });
-      setHasLoaded(true);
+      set({ qrs: incoming, status: { type: "idle" }, hasLoaded: true });
     } catch {
-      setQrs([]);
-      setStatus({ type: "idle" });
+      set({ qrs: [], status: { type: "idle" } });
       toast.error("Network error. Try again.");
     }
-  }, []);
+  },
 
-  useEffect(() => {
-    loadQrs();
-  }, [loadQrs]);
-
-  // Populate the edit form with the selected QR's current values.
-  function startEdit(qr) {
+  // Populate the shared form with the selected QR's current values.
+  startEdit: (qr) => {
     const customization = getQrCustomization(qr.customization);
 
-    setEditId(qr.qrId);
-    setEditForm({
-      title: qr.title || "",
-      url: qr.originalUrl || "",
-      width: customization.width,
-      margin: customization.margin,
-      scale: customization.scale,
-      errorCorrectionLevel: customization.errorCorrectionLevel,
-      darkColor: customization.darkColor,
-      lightColor: customization.lightColor,
+    set({
+      editId: qr.qrId,
+      editForm: {
+        title: qr.title || "",
+        url: qr.originalUrl || "",
+        width: customization.width,
+        margin: customization.margin,
+        scale: customization.scale,
+        errorCorrectionLevel: customization.errorCorrectionLevel,
+        darkColor: customization.darkColor,
+        lightColor: customization.lightColor,
+      },
     });
-  }
+  },
 
-  function cancelEdit() {
-    setEditId(null);
-    setEditForm(getEmptyEditForm());
-  }
+  // Close the edit session and clear any unsaved form changes.
+  cancelEdit: () =>
+    set({
+      editId: null,
+      editForm: getEmptyEditForm(),
+    }),
 
-  // Save changes and update the matching QR in local state.
-  async function saveEdit(qrId) {
+  // Persist the form, refresh that QR in the shared list, then close the editor.
+  saveEdit: async (qrId) => {
+    const { editForm } = get();
     const toastId = toast.loading("Saving changes...");
-    setIsSaving(true);
+    set({ isSaving: true });
 
     try {
       const response = await fetch(`/api/qr/${qrId}`, {
@@ -133,31 +137,30 @@ export function useDashboardQrs() {
         return;
       }
 
-      setQrs((prev) => {
-        const next = prev.map((item) =>
-          item.qrId === qrId
-            ? { ...item, ...data.data }
-            : item
+      // Merge the response so fields not returned by the update API are preserved.
+      set((state) => {
+        const next = state.qrs.map((item) =>
+          item.qrId === qrId ? { ...item, ...data.data } : item
         );
 
         next.sort(
           (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
         );
 
-        return next;
+        return { qrs: next };
       });
 
       toast.success("QR updated.", { id: toastId });
-      cancelEdit();
+      get().cancelEdit();
     } catch {
       toast.error("Network error. Try again.", { id: toastId });
     } finally {
-      setIsSaving(false);
+      set({ isSaving: false });
     }
-  }
+  },
 
-  // Confirm before deleting a QR code.
-  async function deleteQr(qrId) {
+  // Confirm deletion before removing the QR from the API and local store.
+  deleteQr: async (qrId) => {
     if (!window.confirm("Delete this QR?")) {
       return;
     }
@@ -179,36 +182,20 @@ export function useDashboardQrs() {
         return;
       }
 
-      setQrs((prev) =>
-        prev.filter((item) => item.qrId !== qrId)
-      );
+      set((state) => ({
+        qrs: state.qrs.filter((item) => item.qrId !== qrId),
+      }));
 
-      // Close the modal if its QR was deleted.
-      if (editId === qrId) {
-        cancelEdit();
+      // Close the edit modal if it belongs to the deleted QR.
+      if (get().editId === qrId) {
+        get().cancelEdit();
       }
 
       toast.success("QR deleted.", { id: toastId });
     } catch {
       toast.error("Network error. Try again.", { id: toastId });
     }
-  }
+  },
+}));
 
-  const hasQrs = qrs.length > 0;
-
-  return {
-    qrs,
-    status,
-    hasLoaded,
-    hasQrs,
-    editId,
-    isSaving,
-    editForm,
-    setEditForm,
-    loadQrs,
-    startEdit,
-    cancelEdit,
-    saveEdit,
-    deleteQr,
-  };
-}
+export default useDashboardQrsStore;

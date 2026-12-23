@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { cookies } from "next/headers";
-import { verifyToken } from "@/lib/auth";
+import { verifyToken } from "@/lib/auth/auth";
 import { FaArrowRight, FaChartLine, FaLink, FaPen } from "react-icons/fa";
 
 // Decorative QR-style pattern (1 = filled square).
