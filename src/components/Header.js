@@ -1,46 +1,70 @@
+
 "use client";
 
 import Link from "next/link";
 import { UserButton, useUser } from "@clerk/nextjs";
-import { FaChartBar, FaHome, FaQrcode, FaSignInAlt, FaUserPlus } from "react-icons/fa";
+import {
+  FaChartBar,
+  FaQrcode,
+  FaSignInAlt,
+  FaUserPlus,
+} from "react-icons/fa";
 
 export default function Header() {
   const { isLoaded, isSignedIn } = useUser();
 
   return (
-    <header className="border-b border-[rgba(26,26,31,0.12)] bg-[var(--color-sky)]">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-4">
-        <Link className="flex items-center gap-2 text-base font-semibold tracking-wide text-[var(--color-ink)] sm:text-lg" href="/">
-          <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-white/70">
-            <FaQrcode className="h-4 w-4" />
+    <header className="sticky top-0 z-50 border-b border-black/[0.07] bg-[#fffdf6]/90 backdrop-blur-md">
+      <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-2 px-3 py-3 sm:px-8">
+
+        {/* Brand */}
+        <Link
+          href="/"
+          className="flex shrink-0 items-center gap-2 text-base font-bold tracking-tight text-[var(--color-ink)] sm:gap-2.5 sm:text-lg"
+        >
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--color-ink)] text-white">
+            <FaQrcode className="text-sm sm:text-base" />
           </span>
           QR Manager
         </Link>
-        <nav className="flex flex-wrap items-center gap-3 text-xs text-[var(--color-ink-70)] sm:gap-4 sm:text-sm">
-          <Link className="inline-flex items-center gap-2 hover:text-[var(--color-ink)]" href="/">
-            <FaHome className="h-3.5 w-3.5" />
-            Home
-          </Link>
+
+        {/* Navigation */}
+        <nav className="flex shrink-0 items-center gap-2 sm:gap-6">
           {isLoaded && isSignedIn ? (
             <>
-              <Link className="inline-flex items-center gap-2 hover:text-[var(--color-ink)]" href="/create">
-                <FaQrcode className="h-3.5 w-3.5" />
-                Create
+              <Link
+                href="/create"
+                className="btn btn-primary !gap-0 !px-3 !py-2 !text-xs sm:!gap-2 sm:!px-4 sm:!text-sm"
+              >
+                <FaQrcode />
+                <span className="hidden sm:inline">Create QR</span>
               </Link>
-              <Link className="inline-flex items-center gap-2 hover:text-[var(--color-ink)]" href="/dashboard">
-                <FaChartBar className="h-3.5 w-3.5" />
+
+              <Link
+                href="/dashboard"
+                className="hidden items-center gap-2 text-sm font-medium text-[var(--color-ink-70)] transition-colors hover:text-[var(--color-ink)] sm:inline-flex"
+              >
+                <FaChartBar />
                 Dashboard
               </Link>
+
               <UserButton />
             </>
           ) : isLoaded ? (
             <>
-              <Link className="inline-flex items-center gap-2 hover:text-[var(--color-ink)]" href="/sign-in">
-                <FaSignInAlt className="h-3.5 w-3.5" />
+              <Link
+                href="/sign-in"
+                className="inline-flex items-center gap-2 whitespace-nowrap text-xs font-medium text-[var(--color-ink-70)] transition-colors hover:text-[var(--color-ink)] sm:text-sm"
+              >
+                <FaSignInAlt className="hidden sm:block" />
                 Log in
               </Link>
-              <Link className="inline-flex items-center gap-2 hover:text-[var(--color-ink)]" href="/sign-up">
-                <FaUserPlus className="h-3.5 w-3.5" />
+
+              <Link
+                href="/sign-up"
+                className="btn btn-primary !gap-1.5 !px-3 !py-2 !text-xs sm:!gap-2 sm:!px-4 sm:!text-sm"
+              >
+                <FaUserPlus />
                 Sign up
               </Link>
             </>

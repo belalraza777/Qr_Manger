@@ -7,7 +7,6 @@ export default function QrList({
   status,
   hasLoaded,
   getQrCustomization,
-  qrDownloadCanvasRefs,
   onEdit,
   onDelete,
 }) {
@@ -38,7 +37,6 @@ export default function QrList({
               key={qr.qrId}
               qr={qr}
               customization={getQrCustomization(qr.customization)}
-              qrDownloadCanvasRefs={qrDownloadCanvasRefs}
               onEdit={onEdit}
               onDelete={onDelete}
             />

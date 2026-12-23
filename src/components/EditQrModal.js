@@ -31,8 +31,8 @@ export default function EditQrModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(12,16,24,0.55)] p-4">
-      <section className="theme-card w-full max-w-3xl rounded-3xl p-6 sm:p-8">
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-[rgba(12,16,24,0.55)] p-3 sm:flex sm:items-center sm:justify-center sm:p-4">
+      <section className="theme-card mx-auto w-full max-w-3xl rounded-3xl p-4 sm:p-8">
         <div className="mb-5 flex items-start justify-between gap-3">
           <div>
             <h2 className="text-xl font-semibold text-(--color-ink)">Edit QR</h2>
@@ -147,12 +147,12 @@ export default function EditQrModal({
           </label>
         </div>
 
-        <div className="mt-6 flex justify-end gap-2">
-          <button className="btn btn-secondary" type="button" onClick={onClose}>
+        <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <button className="btn btn-secondary w-full sm:w-auto" type="button" onClick={onClose}>
             <FaTimes className="h-3.5 w-3.5" />
             Cancel
           </button>
-          <button className="btn btn-primary" type="button" onClick={() => onSave(qr.qrId)} disabled={isSaving}>
+          <button className="btn btn-primary w-full sm:w-auto" type="button" onClick={() => onSave(qr.qrId)} disabled={isSaving}>
             <FaSave className="h-3.5 w-3.5" />
             {isSaving ? "Saving..." : "Save changes"}
           </button>

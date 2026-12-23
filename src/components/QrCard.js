@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef } from "react";
 import { useQRCode } from "next-qrcode";
 import {
     FaChartLine,
@@ -17,15 +18,14 @@ const DOWNLOAD_OUTPUT_SIZE = 1024;
 export default function QrCard({
     qr,
     customization,
-    qrDownloadCanvasRefs,
     onEdit,
     onDelete,
 }) {
     const { Canvas } = useQRCode();
+    const downloadCanvasRef = useRef(null);
 
     function downloadCanvasQr() {
-        const wrapper = qrDownloadCanvasRefs.current[qr.qrId];
-        const canvas = wrapper?.querySelector("canvas");
+        const canvas = downloadCanvasRef.current?.querySelector("canvas");
 
         if (!canvas) {
             toast.error("QR preview not ready yet.");
@@ -86,13 +86,7 @@ export default function QrCard({
 
                         {/* Hidden high-resolution canvas used for PNG download */}
                         <div
-                            ref={(element) => {
-                                if (element) {
-                                    qrDownloadCanvasRefs.current[qr.qrId] = element;
-                                } else {
-                                    delete qrDownloadCanvasRefs.current[qr.qrId];
-                                }
-                            }}
+                            ref={downloadCanvasRef}
                             className="hidden"
                         >
                             <Canvas

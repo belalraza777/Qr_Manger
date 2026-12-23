@@ -2,7 +2,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { FaPlus } from "react-icons/fa";
 import EditQrModal from "@/components/EditQrModal";
 import useDashboardQrsStore, {
@@ -13,9 +13,6 @@ import QrList from "../../components/QrList";
 
 
 export default function Dashboard() {
-  // Shared refs let each QR card access its hidden high-resolution canvas.
-  const qrDownloadCanvasRefs = useRef({});
-
   const qrs = useDashboardQrsStore((state) => state.qrs);
   const status = useDashboardQrsStore((state) => state.status);
   const hasLoaded = useDashboardQrsStore((state) => state.hasLoaded);
@@ -70,7 +67,6 @@ export default function Dashboard() {
         status={status}
         hasLoaded={hasLoaded}
         getQrCustomization={getQrCustomization}
-        qrDownloadCanvasRefs={qrDownloadCanvasRefs}
         onEdit={startEdit}
         onDelete={deleteQr}
       />

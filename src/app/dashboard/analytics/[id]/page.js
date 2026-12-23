@@ -47,7 +47,7 @@ function Stat({ label, value }) {
 
 function Section({ title, children }) {
   return (
-    <section className="theme-card rounded-3xl p-6">
+    <section className="theme-card min-w-0 rounded-3xl p-4 sm:p-6">
       <h2 className="mb-4 text-lg font-semibold">{title}</h2>
       {children}
     </section>
@@ -107,7 +107,7 @@ export default function Analytics() {
             </p>
           </div>
 
-          <label className="flex items-center gap-3 text-sm font-medium">
+          <label className="flex w-full items-center justify-between gap-3 text-sm font-medium sm:w-auto sm:justify-start">
             Date range
             <select
               className="input-base w-auto!"

@@ -1,12 +1,7 @@
 import mongoose from "mongoose";
 
 // Get MongoDB URI from environment variables.
-const uri = process.env.MONGODB_URI || "mongodb://localhost:27017/qr_manager";
-
-// Check if URI exists.
-if (!uri) {
-  throw new Error("Please add MONGODB_URI to your environment variables");
-}
+const uri = process.env.MONGODB_URI;
 
 // Cache the connection in development to avoid re-opening on hot reloads.
 let cached = global._mongoose;
@@ -17,6 +12,10 @@ if (!cached) {
 
 // Connect to MongoDB using Mongoose.
 export async function connectDb() {
+  if (!uri) {
+    throw new Error("MONGODB_URI is required.");
+  }
+
   if (cached.conn) {
     return cached.conn;
   }
@@ -26,5 +25,6 @@ export async function connectDb() {
   }
 
   cached.conn = await cached.promise;
+  console.log("Connected to MongoDB");
   return cached.conn;
 }

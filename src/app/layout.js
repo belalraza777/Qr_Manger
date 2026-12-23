@@ -1,14 +1,8 @@
 import "./globals.css"; 
 import { ClerkProvider } from "@clerk/nextjs";
-import { Space_Grotesk } from "next/font/google";
 import { Toaster } from "react-hot-toast";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
-
-const spaceGrotesk = Space_Grotesk({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-});
 
 // Default metadata for the app.
 export const metadata = {
@@ -20,7 +14,7 @@ export default function RootLayout({ children }) {
   // Shared HTML shell for all pages.
   return (
     <html lang="en">
-      <body className={spaceGrotesk.className}>
+      <body>
         <ClerkProvider>
           <Toaster
             position="top-right"

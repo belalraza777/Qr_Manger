@@ -58,8 +58,8 @@ export default function CreateQrResultModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(12,16,24,0.55)] p-4">
-      <section className="theme-card w-full max-w-3xl rounded-3xl p-6 sm:p-8">
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-[rgba(12,16,24,0.55)] p-3 sm:flex sm:items-center sm:justify-center sm:p-4">
+      <section className="theme-card mx-auto w-full max-w-3xl rounded-3xl p-4 sm:p-8">
         <div className="mb-5 flex items-start justify-between gap-3">
           <div>
             <h2 className="text-xl font-semibold text-[var(--color-ink)]">QR created</h2>
@@ -117,7 +117,7 @@ export default function CreateQrResultModal({
               <p className="text-[var(--color-ink-70)]">Short link</p>
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 <a
-                  className="font-medium text-[var(--color-ink)] underline"
+                  className="min-w-0 break-all font-medium text-[var(--color-ink)] underline"
                   href={result.qrUrl}
                   target="_blank"
                   rel="noreferrer"
@@ -151,7 +151,7 @@ export default function CreateQrResultModal({
         </div>
 
         <div className="mt-6 flex justify-end">
-          <button className="btn btn-primary" type="button" onClick={onClose}>
+          <button className="btn btn-primary w-full sm:w-auto" type="button" onClick={onClose}>
             Close And Create New
           </button>
         </div>
