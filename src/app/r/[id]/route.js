@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 
 import { connectDb } from "@/lib/database/mongodb";
 import QR from "@/lib/models/QR";
-
 import emitter from "@/events/emitter";
 import "@/events/analytics.listener"; // Register listener once
 
@@ -24,18 +23,14 @@ export async function GET(req, { params }) {
 
   await connectDb();
 
-  const qr = await QR.findOneAndUpdate(
+  const qr = await QR.findOne(
     {
       shortId: id,
       isActive: true,
-    },
-    {
-      $inc: { scanCount: 1 },
-    },
-    {
-      new: true,
     }
-  ).lean();
+  )
+    .select("originalUrl")
+    .lean();
 
   if (!qr?.originalUrl) {
     return NextResponse.json(

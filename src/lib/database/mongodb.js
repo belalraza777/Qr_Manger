@@ -1,19 +1,17 @@
+
 import mongoose from "mongoose";
 
-// Get MongoDB URI from environment variables.
 const uri = process.env.MONGODB_URI;
 
-// Cache the connection in development to avoid re-opening on hot reloads.
-let cached = global._mongoose;
+let cached = global.mongoose;
 
 if (!cached) {
-  cached = global._mongoose = { conn: null, promise: null };
+  cached = global.mongoose = { conn: null, promise: null };
 }
 
-// Connect to MongoDB using Mongoose.
 export async function connectDb() {
   if (!uri) {
-    throw new Error("MONGODB_URI is required.");
+    throw new Error("MONGODB_URI is not defined.");
   }
 
   if (cached.conn) {
@@ -21,10 +19,17 @@ export async function connectDb() {
   }
 
   if (!cached.promise) {
-    cached.promise = mongoose.connect(uri, { bufferCommands: false });
+    cached.promise = mongoose
+      .connect(uri, { bufferCommands: false })
+      .catch((error) => {
+        cached.promise = null;
+        throw error;
+      });
   }
 
   cached.conn = await cached.promise;
-  console.log("Connected to MongoDB");
+
+  console.log("MongoDB connected");
+
   return cached.conn;
 }
