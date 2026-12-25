@@ -9,6 +9,7 @@ A Next.js App Router application for creating, managing, editing, and tracking Q
 - Download QR images
 - Track scans, devices, countries, and recent visits
 - Restrict QR management and analytics to the authenticated owner
+- Apply a global sliding-window rate limit to application requests
 
 ## Requirements
 
@@ -56,6 +57,21 @@ npm start
 | `GET` | `/r/:id` | Record a scan and redirect |
 
 Analytics support `days=7`, `days=30`, and `days=90`.
+
+## Rate Limiting
+
+The Next.js proxy uses `@universal-rate-limit/nextjs` to apply one global
+sliding-window limit:
+
+- 100 requests per minute per client IP
+- Static Next.js assets are excluded
+- Exceeded requests return `429 Too Many Requests`
+- Responses include standard and legacy `X-RateLimit-*` headers
+
+The package uses an in-memory store by default. It is suitable for local
+development and a single server process, but distributed deployments should
+configure a shared Redis-backed store so counters stay consistent across
+instances.
 
 ## Production Notes
 
